@@ -11,7 +11,7 @@
         <x-ui.empty-state icon="building" title="No companies match" message="Try a different search or clear the filters." />
     @else
         <x-ui.table>
-            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Status</th><th class="text-right">Machines</th><th class="text-right">Operators</th><th class="text-right">Sales, 30 days</th><th>Joined</th></tr></x-slot:head>
+            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Status</th><th class="text-right">Machines</th><th class="text-right">Operators</th><th class="text-right">Sales, 30 days</th><th>Joined</th><th>Decision</th></tr></x-slot:head>
             @foreach ($companies as $c)
                 <tr>
                     <td data-label="Company"><b>{{ $c->company_name }}</b><p class="text-xs text-subtle">{{ $c->brand }} · TL {{ $c->trade_license_no }}</p></td>
@@ -21,6 +21,7 @@
                     <td data-label="Operators" class="text-right">{{ $c->operators_count }}</td>
                     <td data-label="Sales, 30 days" class="text-right font-bold">৳{{ number_format($revenue[$c->id] ?? 0) }}</td>
                     <td data-label="Joined" class="text-sm text-muted">{{ $c->created_at->format('d M Y') }}</td>
+                    <td data-label="Decision" class="min-w-56">@include('modules.applications.partials.company-actions', ['company' => $c])</td>
                 </tr>
             @endforeach
         </x-ui.table>

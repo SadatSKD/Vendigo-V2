@@ -1,4 +1,4 @@
-{{-- M2-1 Approvals · Member 2 · Mehbub. Lists built by the skeleton; add the approve / reject / request-info actions. --}}
+{{-- M2-1 Approvals · Member 2 · Mehbub. Company decisions built; add approve / reject / request-info for machine applications. --}}
 <x-app-layout title="Approvals" :crumbs="['Approvals']">
     <x-ui.page-header eyebrow="M2-1" title="Approvals" subtitle="Companies waiting to be approved, and machine applications from users." />
 
@@ -7,30 +7,31 @@
         <x-ui.empty-state icon="building" title="No companies waiting" message="New replenisher sign-ups appear here for review." class="mb-8" />
     @else
         <x-ui.table class="mb-8">
-            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Trade licence</th><th>TIN</th><th>Address</th><th>Applied</th></tr></x-slot:head>
+            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Trade licence</th><th>TIN</th><th>Applied</th><th>Decision</th></tr></x-slot:head>
             @foreach ($pendingCompanies as $c)
                 <tr>
                     <td data-label="Company"><b>{{ $c->company_name }}</b><p class="text-xs text-subtle">{{ $c->brand }}</p></td>
                     <td data-label="Owner">{{ $c->owner?->name }}<p class="text-xs text-subtle">{{ $c->owner?->email }}</p></td>
                     <td data-label="Trade licence">{{ $c->trade_license_no }}</td>
                     <td data-label="TIN">{{ $c->tin }}</td>
-                    <td data-label="Address" class="max-w-xs text-sm text-muted">{{ $c->address }}</td>
                     <td data-label="Applied" class="text-sm text-muted">{{ $c->created_at->diffForHumans() }}</td>
+                    <td data-label="Decision" class="min-w-56">@include('modules.applications.partials.company-actions', ['company' => $c])</td>
                 </tr>
             @endforeach
         </x-ui.table>
     @endif
 
     @if ($reviewedCompanies->isNotEmpty())
-        <h2 class="vnd-heading mb-3 text-xl">Rejected and suspended companies</h2>
+        <h2 class="vnd-heading mb-3 text-xl">Rejected and suspended companies (can be reinstated)</h2>
         <x-ui.table class="mb-8">
-            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Status</th><th>Note</th></tr></x-slot:head>
+            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Status</th><th>Note</th><th>Decision</th></tr></x-slot:head>
             @foreach ($reviewedCompanies as $c)
                 <tr>
                     <td data-label="Company"><b>{{ $c->company_name }}</b></td>
                     <td data-label="Owner">{{ $c->owner?->name }}</td>
                     <td data-label="Status"><x-ui.badge :status="$c->status" dot /></td>
                     <td data-label="Note" class="text-sm text-muted">{{ $c->review_note ?? '—' }}</td>
+                    <td data-label="Decision" class="min-w-56">@include('modules.applications.partials.company-actions', ['company' => $c])</td>
                 </tr>
             @endforeach
         </x-ui.table>

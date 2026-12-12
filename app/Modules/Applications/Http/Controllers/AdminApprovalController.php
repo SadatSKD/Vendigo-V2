@@ -10,7 +10,7 @@ use App\Models\Replenisher;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
-/** M2-1 Machine applications and company approvals · owner: Member 2 · Mehbub. Lists are built; approve/reject actions are still to build. */
+/** M2-1 Machine applications and company approvals · owner: Member 2 · Mehbub. Company approve/reject/suspend is built (AdminCompanyReviewController); machine-application decisions are still to build. */
 class AdminApprovalController extends Controller
 {
     public function index(Request $request): View
