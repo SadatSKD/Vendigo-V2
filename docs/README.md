@@ -6,6 +6,8 @@
 | [REQUIREMENTS.md](REQUIREMENTS.md) | What we are building: revised requirements, roles, business rules |
 | [SKELETON.md](SKELETON.md) | The shared base: schema, routes, seams, real-time, machine API, conventions, build steps |
 | [PLAN.md](PLAN.md) | Who builds what, timeline, demo script |
+| [WALKTHROUGH.md](WALKTHROUGH.md) | 15-minute tour for new team members: run it, see each role, watch a live purchase, find your code |
+| [issues/](issues/) | One task file per feature; `scripts/create-issues.ps1` turns them into GitHub issues |
 | [source/](source/) | The original course documents (storyline, first requirements, handwritten plan) as PDFs |
 
 The top-level [README](../README.md) has the quick start.
