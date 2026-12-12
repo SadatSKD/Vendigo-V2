@@ -90,6 +90,15 @@ class Machine extends Model
         return $this->belongsTo(User::class, 'assigned_operator_id');
     }
 
+    /** Create a new API token for this machine. Only the hash is stored, so the plain token is shown once. */
+    public function issueApiToken(): string
+    {
+        $token = bin2hex(random_bytes(24));
+        $this->forceFill(['api_token_hash' => hash('sha256', $token)])->save();
+
+        return $token;
+    }
+
     public function slots(): HasMany
     {
         return $this->hasMany(MachineSlot::class)->orderBy('slot_code');

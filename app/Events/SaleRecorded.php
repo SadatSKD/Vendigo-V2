@@ -32,8 +32,8 @@ class SaleRecorded implements ShouldBroadcast
             'sale_id' => $this->sale->id,
             'machine_id' => $this->sale->machine_id,
             'product_id' => $this->sale->product_id,
-            'qty' => $this->sale->qty ?? 1,
-            'total' => (string) ($this->sale->total ?? $this->sale->unit_price),
+            'qty' => $this->sale->quantity ?? 1,
+            'total' => (string) $this->sale->total,
             'at' => optional($this->sale->sold_at)->toIso8601String(),
         ];
     }

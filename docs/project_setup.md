@@ -216,3 +216,16 @@ Notes:
 | Page is unstyled | `npm install` then `npm run build` |
 | Changed `.env` but nothing changed | `php artisan config:clear`, then restart the server |
 | Port 8000 already in use | `php artisan serve --port=8010` and open http://localhost:8010 |
+
+## Machine API (try it without the simulator)
+
+The simulator is not built yet, but the API already works. The demo key comes from `SIMULATOR_KEY` in `.env` (default `demo-simulator-key`, refused when `APP_ENV=production`).
+
+```powershell
+curl.exe -H "X-Simulator-Key: demo-simulator-key" http://localhost:8000/api/v1/machines/VND-0001
+curl.exe -X POST -H "Accept: application/json" -H "X-Simulator-Key: demo-simulator-key" -d "slot_code=A1" http://localhost:8000/api/v1/machines/VND-0001/purchase
+```
+
+A purchase lowers the stock, records a sale and pushes live updates to the admin and company pages. Answers: `201` sold, `404` no such slot, `409` sold out, `423` machine not in service, `401` bad key, `429` over 60 requests a minute. A real machine uses a token instead: `php artisan machine:token VND-0001` prints one (shown once) to send as `X-Machine-Token`. Full contract: [SKELETON.md](SKELETON.md) section 14.
+
+`php artisan test` includes `tests/Concurrency`: three separate PHP processes buy the last item at once, and exactly one gets `201`.

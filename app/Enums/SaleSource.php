@@ -7,6 +7,7 @@ enum SaleSource: string
     case Simulator = 'simulator';
     case Manual = 'manual';
     case Csv = 'csv';
+    case Machine = 'machine';
 
     /** Human-readable text for UI. */
     public function label(): string
@@ -15,6 +16,7 @@ enum SaleSource: string
             self::Simulator => 'Simulator',
             self::Manual => 'Manual',
             self::Csv => 'CSV import',
+            self::Machine => 'Machine',
         };
     }
 
@@ -25,6 +27,7 @@ enum SaleSource: string
             self::Simulator => 'blue',
             self::Manual => 'gray',
             self::Csv => 'indigo',
+            self::Machine => 'green',
         };
     }
 

@@ -1,10 +1,20 @@
 <?php
 
 use App\Http\Controllers\Api\PublicMachineController;
+use App\Http\Controllers\Api\V1\MachineApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
 | Public, read-only data (no login). Public columns only: never tokens, never company ids.
-| The machine API v1 (token protected: purchase, report) is added in skeleton step S8.
 */
 Route::get('/public/machines', [PublicMachineController::class, 'index'])->middleware('throttle:120,1')->name('api.public.machines');
+
+/*
+| Machine API v1 (SKELETON section 14). Token or simulator key; 60 requests a minute per machine.
+*/
+Route::prefix('v1/machines/{code}')->middleware(['machine.auth', 'throttle:machine-api'])->name('api.v1.')->group(function () {
+    Route::get('/', [MachineApiController::class, 'show'])->name('show');
+    Route::post('/purchase', [MachineApiController::class, 'purchase'])->name('purchase');
+    Route::post('/heartbeat', [MachineApiController::class, 'heartbeat'])->name('heartbeat');
+    Route::post('/stock', [MachineApiController::class, 'stock'])->middleware('machine.auth:token')->name('stock');
+});

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Machine;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
@@ -22,3 +23,15 @@ Artisan::command('mail:test {to : Address to send the test email to}', function 
     };
     $this->info("Sent through '{$mailer}' to {$to}. {$where}.");
 })->purpose('Send a test email to check the mail setup');
+
+Artisan::command('machine:token {code}', function (string $code) {
+    $machine = Machine::withoutTenancy()->where('code', $code)->first();
+
+    if (! $machine) {
+        return $this->error("No machine with code {$code}.") ?? 1;
+    }
+
+    $this->info("API token for {$machine->code} (shown once, only a hash is stored):");
+    $this->line($machine->issueApiToken());
+    $this->line('Send it as the X-Machine-Token header to /api/v1/machines/'.$machine->code.'/...');
+})->purpose('Create (or replace) the API token for a machine');

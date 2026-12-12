@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureApproved;
 use App\Http\Middleware\EnsureRole;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'approved' => EnsureApproved::class,
+            'machine.auth' => AuthenticateMachine::class,
         ]);
 
         $middleware->appendToGroup('web', EnsureActive::class);
