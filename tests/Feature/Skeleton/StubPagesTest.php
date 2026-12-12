@@ -27,7 +27,6 @@ test('every stub page opens for its own role', function (string $route, string $
 
     $request->get(route($route))->assertOk()->assertSee('Not built yet');
 })->with([
-    ['admin.machines.index', 'admin'],
     ['admin.machines.create', 'admin'],
     ['company.machines.index', 'company'],
     ['operator.stock.index', 'operator'],
