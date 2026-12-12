@@ -17,6 +17,10 @@ Areas::admin(function () {
 
 Areas::company(function () {
     Route::get('/operators', [CompanyOperatorController::class, 'index'])->name('operators.index');
+    Route::post('/operators', [CompanyOperatorController::class, 'store'])->name('operators.store');
+    Route::post('/operators/{operator}/resend', [CompanyOperatorController::class, 'resend'])->name('operators.resend');
+    Route::post('/operators/{operator}/toggle', [CompanyOperatorController::class, 'toggle'])->name('operators.toggle');
+    Route::post('/operators/{operator}/machines', [CompanyOperatorController::class, 'assign'])->name('operators.assign');
     Route::get('/profile', [CompanyProfileController::class, 'edit'])->name('profile.edit');
 });
 
