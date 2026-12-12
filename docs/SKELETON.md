@@ -436,7 +436,7 @@ Each step ends with a commit to `main`. Rough effort: **3â€“5 working days*
 | S7 ✅ | Reverb (:8080) + Echo (`resources/js/echo.js`) + 7 broadcast events in `app/Events` (MachineUpdated public; StockChanged, SaleRecorded, RestockNoticeCreated, TaskUpdated, FaultUpdated, ApplicationUpdated private) + channel rules in `routes/channels.php` + notifications also broadcast + `<x-map.preview>` (`resources/js/map.js`, public `GET /api/public/machines`) on the admin, company and account dashboards | Done: `tests/Feature/Realtime/RealtimeTest.php`; verified live in the browser (pin recoloured over WebSocket). `composer dev` now also starts Reverb. Tests use `BROADCAST_CONNECTION=log`. Fire an event from your feature code; never broadcast from views |
 | S8 ✅ | Machine API (`public/machines`, show, purchase, heartbeat, stub for stock) + feature tests incl. a concurrency test | Two parallel purchases of last item â†’ one 201, one 409 |
 | S9 ✅ | Simulator app (functional version) | Buy in `:8001` â†’ pin changes + company dashboard stock drops live |
-| S10 | Seeders (Â§16), scheduler entries (Â§15) | Fresh seed gives the demo world |
+| S10 ✅ | Seeders (Â§16), scheduler entries (Â§15) | Fresh seed gives the demo world |
 | S11 | Onboarding: README, 15-min walkthrough for the team, issue tracker with one issue per feature (copied from PLAN) | Teammates can clone and run in < 15 min |
 
 ### Skeleton exit gate (do this demo before announcing "go")

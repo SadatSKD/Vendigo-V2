@@ -4,6 +4,7 @@ use App\Models\Machine;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -35,3 +36,12 @@ Artisan::command('machine:token {code}', function (string $code) {
     $this->line($machine->issueApiToken());
     $this->line('Send it as the X-Machine-Token header to /api/v1/machines/'.$machine->code.'/...');
 })->purpose('Create (or replace) the API token for a machine');
+
+/*
+| Scheduled jobs (SKELETON section 15). The commands are stubs in app/Console/Commands; the feature owners fill them in.
+| Locally `composer dev` runs `php artisan schedule:work`. On a server add one cron line: * * * * * php artisan schedule:run
+*/
+Schedule::command('machines:detect-offline')->everyMinute()->withoutOverlapping();
+Schedule::command('authority:remind')->dailyAt('08:00');
+Schedule::command('authority:check-expiry')->dailyAt('00:05');
+Schedule::command('restock:auto-generate')->everyFifteenMinutes()->withoutOverlapping();

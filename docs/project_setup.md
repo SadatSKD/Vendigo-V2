@@ -97,6 +97,7 @@ Edit either JSON (coordinates are approximate) and re-run `php artisan db:seed -
 | [`demo_authority.json`](../database/data/demo_authority.json) | machine applications, allocations, payments |
 | [`demo_activity.json`](../database/data/demo_activity.json) | faults, audit log, settings, exports |
 | [`demo_restock.json`](../database/data/demo_restock.json) | restock notices, tasks and past restock visits (company and operator pages) |
+| [`demo_notifications.json`](../database/data/demo_notifications.json) | bell and inbox notifications for admin, companies, operators and users |
 
 Demo logins (dev only, password `password` for all): `admin@vendigo.test`, `pran@vendigo.test`, `akij@vendigo.test`, regular users such as `nadia@vendigo.test`, and operators `rahim4821`, `karim3057`, `jamal7712` (PRAN) and `shakil1946`, `mamun6203` (Akij) on the Operator tab.
 
@@ -235,3 +236,7 @@ A purchase lowers the stock, records a sale and pushes live updates to the admin
 `composer dev` starts it on http://localhost:8001 (or run `php -S localhost:8001 -t simulator/public` yourself). Open `http://localhost:8001/?machine=VND-0001`, or leave off the machine to pick one from a list. Tap an item, choose bKash or Card (a fake 2-second payment), and the machine dispenses it. The purchase is a real sale: the stock drops, the map pin can change colour, and the admin and company pages update live.
 
 It needs no setup: it talks to the app on `http://localhost:8000` with the default demo key. If you changed `SIMULATOR_KEY` in the main `.env`, copy `simulator/.env.example` to `simulator/.env` and set the same key. The key stays in PHP on the server, never in the browser. It is plain PHP and vanilla JS, no build step: `simulator/public/index.php` is the screen and `simulator/public/proxy.php` forwards to the Vendigo API.
+
+## Scheduled jobs
+
+Four jobs are on the schedule (see `routes/console.php`): `machines:detect-offline` every minute, `restock:auto-generate` every 15 minutes, `authority:check-expiry` daily 00:05 and `authority:remind` daily 08:00. They are stubs that only log "not implemented" until their owners build them (the class comment in `app/Console/Commands` names the owner). `composer dev` runs `php artisan schedule:work` so they fire locally; `php artisan schedule:list` shows them.

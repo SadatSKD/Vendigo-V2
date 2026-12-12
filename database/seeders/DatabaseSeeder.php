@@ -31,5 +31,6 @@ class DatabaseSeeder extends Seeder
         $this->call(DemoMachinesSeeder::class);
         $this->call(DemoAdminDataSeeder::class);
         $this->call(DemoRestockSeeder::class);
+        $this->call(DemoNotificationsSeeder::class);
     }
 }
