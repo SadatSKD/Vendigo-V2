@@ -3,7 +3,7 @@
         <x-map.preview height="28rem" />                 public view
         <x-map.preview :show-status="true" />            owners / admin: also show the status text in the hover card
     Pins: the vending-machine icon with a status badge: green normal, amber needs restocking, red out of stock, grey offline/suspended, blue available.
-    Data: GET /api/public/machines. Live: Echo `machines` channel. Click: opens the simulator.
+    Data: GET /api/public/machines. Live: Echo `machines` channel. Hover: name + location. Click: opens the machine details page (finder.show).
 --}}
 @props(['height' => '26rem', 'showStatus' => false, 'legend' => true])
 <div {{ $attributes->class('overflow-hidden border border-line bg-surface') }}
@@ -13,9 +13,8 @@
      x-data="vendigoMap({
         key: @js(config('vendigo.maps_key')),
         endpoint: @js(route('api.public.machines')),
-        simulatorUrl: @js(rtrim(config('vendigo.simulator.url'), '/')),
         iconUrl: @js(asset('images/vending-machine.png')),
-        summaryUrl: @js(auth()->check() ? route('map.machine', ['code' => '__CODE__']) : null),
+        machineUrl: @js(route('finder.show', ['code' => '__CODE__'])),
         showStatus: @js((bool) $showStatus),
      })">
     <button type="button" @click="toggleFull()" x-show="state === 'ready'" x-cloak

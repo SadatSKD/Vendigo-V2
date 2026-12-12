@@ -173,19 +173,21 @@ test('the map component renders on the dashboards', function () {
     $this->actingAs(User::factory()->create())->get('/account')->assertOk()->assertSee('vendigoMap', false);
 });
 
-test('pin details show stock and sales only to admins and the owning company', function () {
+test('the machine details page is public and shows stock and sales only to admins and the owning company', function () {
     $company = User::factory()->replenisher()->create();
     $machine = Machine::factory()->active($company->ownedReplenisher)->create();
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'capacity' => 10, 'current_qty' => 2]);
     Sale::factory()->create(['machine_id' => $machine->id, 'machine_slot_id' => $slot->id, 'replenisher_id' => $company->ownedReplenisher->id, 'quantity' => 2, 'unit_price' => 25, 'total' => 50, 'sold_at' => now()]);
-    $url = route('map.machine', $machine->code);
+    $url = route('finder.show', $machine->code);
 
-    $this->actingAs($company)->getJson($url)->assertOk()
-        ->assertJsonPath('data.slots.0.qty', 2)->assertJsonPath('data.slots.0.low', true)
-        ->assertJsonPath('data.sales.today.units', 2)->assertJsonPath('data.sales.today.revenue', 50);
-    $this->actingAs(User::factory()->admin()->create())->getJson($url)->assertOk();
-    $this->actingAs(User::factory()->replenisher()->create())->getJson($url)->assertForbidden();
-    $this->actingAs(User::factory()->create())->getJson($url)->assertForbidden();
-    auth()->logout();
-    $this->getJson($url)->assertUnauthorized();
+    // Everyone sees location, route map and products, but not stock or sales.
+    $this->get($url)->assertOk()->assertSee($machine->name)->assertSee('Getting there')->assertSee($slot->product->name)->assertDontSee('Stock by slot');
+    $this->actingAs(User::factory()->create())->get($url)->assertOk()->assertDontSee('Stock by slot');
+    $this->actingAs(User::factory()->replenisher()->create())->get($url)->assertOk()->assertDontSee('Stock by slot');
+
+    // Admin and the owning company also see stock and sales.
+    $this->actingAs($company)->get($url)->assertOk()->assertSee('Stock by slot')->assertSee('2/10')->assertSee('৳50');
+    $this->actingAs(User::factory()->admin()->create())->get($url)->assertOk()->assertSee('Stock by slot');
+
+    $this->get(route('finder.show', 'NOPE-0000'))->assertNotFound();
 });
