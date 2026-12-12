@@ -14,5 +14,11 @@ Artisan::command('mail:test {to : Address to send the test email to}', function 
         $message->to($to)->subject('Vendigo test email');
     });
 
-    $this->info('Sent through "'.config('mail.default').'" to '.$to.'. Sandbox: read it at https://mailtrap.io/inboxes. Real sending: https://mailtrap.io/sending/email_logs');
+    $mailer = config('mail.default');
+    $where = match ($mailer) {
+        'mailtrap-sdk' => 'It is caught in your Mailtrap sandbox: https://mailtrap.io/inboxes',
+        'log' => 'It was written to storage/logs/laravel.log (nothing was sent)',
+        default => 'Check the inbox of '.$to.' (and spam)',
+    };
+    $this->info("Sent through '{$mailer}' to {$to}. {$where}.");
 })->purpose('Send a test email to check the mail setup');

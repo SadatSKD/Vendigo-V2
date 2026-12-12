@@ -158,9 +158,31 @@ php artisan mail:test anyone@example.com
 
 Open https://mailtrap.io/inboxes: the message should be there. Now "Add operator" (M1-4) emails land in the same inbox.
 
+### Real delivery with Gmail (free, for demos)
+
+The sandbox never delivers. To email real addresses without owning a domain, send through Gmail SMTP with an **app password** (not your normal password):
+
+1. Turn on 2-Step Verification for the Gmail account.
+2. Create an app password at https://myaccount.google.com/apppasswords (name it "Vendigo") and copy the 16 characters.
+3. Put this in **your own `.env`** (never commit it):
+
+```env
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<your gmail address>
+MAIL_PASSWORD=<16-character app password, no spaces>
+MAIL_FROM_ADDRESS="<your gmail address>"
+```
+
+4. `php artisan config:clear`, then `php artisan mail:test <a real address>`.
+
+Gmail always shows your Gmail address as the sender, and allows a few hundred emails a day. Revoke the app password at the same page when you no longer need it. Switch back by setting `MAIL_MAILER=mailtrap-sdk` (sandbox) or `log`.
+
 Notes:
 - Do not use Mailtrap's `demomailtrap.co` demo sender: it can only email the account owner.
-- Real delivery (to actual inboxes) needs a verified sending domain, or SMTP from a service such as Gmail with an app password. That is only needed for a live demo.
+- Real delivery (to actual inboxes) needs a verified sending domain, or Gmail SMTP: see "Real delivery with Gmail" below.
 - Mail is sent when the code runs, so operator invitations are sent immediately; other notifications go through the queue worker that `composer dev` starts.
 
 ---
