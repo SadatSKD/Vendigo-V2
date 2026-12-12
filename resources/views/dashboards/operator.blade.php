@@ -1,13 +1,37 @@
-{{-- Placeholder operator home (mobile-first). Replaced by the restock task page in M3-3. --}}
 <x-app-layout title="Today" :crumbs="['Today']">
     <x-ui.page-header eyebrow="Operator" :title="'Hello, '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" :subtitle="auth()->user()->replenisher?->company_name" />
 
-    <div class="grid grid-cols-2 gap-4">
-        <x-ui.stat-tile label="Open tasks" value="—" icon="truck" tone="warn" />
-        <x-ui.stat-tile label="Assigned machines" value="—" icon="machine" />
+    <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <x-ui.stat-tile label="Open tasks" :value="$tasks->count()" icon="truck" tone="warn" />
+        <x-ui.stat-tile label="My machines" :value="$machines->count()" icon="machine" />
+        <x-ui.stat-tile label="Open faults" :value="$faults->count()" icon="wrench" tone="bad" />
     </div>
 
-    <x-ui.card class="mt-6" title="Restock tasks">
-        <x-ui.empty-state icon="truck" title="No tasks right now" message="When your company presses Notice, the task shows up here." />
+    <x-ui.card class="mt-6" title="Restock tasks" subtitle="Tap a task to see what to load" :flush="true">
+        @forelse ($tasks as $t)
+            <a href="{{ route('operator.tasks.show', $t) }}" class="flex items-center justify-between gap-3 border-t border-line px-5 py-4 hover:bg-surface-2">
+                <span class="min-w-0"><b class="block truncate">{{ $t->machine->name }}</b><span class="text-xs text-subtle">{{ $t->machine->code }} · {{ $t->items_count }} slots · {{ $t->scheduled_for?->isToday() ? 'today' : $t->scheduled_for?->format('d M') }}</span></span>
+                <x-ui.badge :status="$t->status" dot />
+            </a>
+        @empty
+            <p class="border-t border-line px-5 py-6 text-sm text-muted">No tasks right now. When your company sends a restock notice, it shows up here.</p>
+        @endforelse
     </x-ui.card>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <x-ui.card title="My machines" :flush="true">
+            @forelse ($machines as $m)
+                <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm"><span class="min-w-0"><b class="block truncate">{{ $m->name }}</b><span class="text-xs text-subtle">{{ $m->code }}</span></span><x-ui.badge :status="$m->operational_status" dot /></div>
+            @empty
+                <p class="border-t border-line px-5 py-6 text-sm text-muted">No machines assigned yet.</p>
+            @endforelse
+        </x-ui.card>
+        <x-ui.card title="Faults assigned to me" :flush="true">
+            @forelse ($faults as $f)
+                <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm"><span class="min-w-0"><b class="block truncate">{{ $f->machine->name }}</b><span class="text-xs text-subtle">{{ $f->type->label() }} · {{ $f->created_at->diffForHumans() }}</span></span><x-ui.badge :status="$f->severity" dot /></div>
+            @empty
+                <p class="border-t border-line px-5 py-6 text-sm text-muted">No open faults.</p>
+            @endforelse
+        </x-ui.card>
+    </div>
 </x-app-layout>
