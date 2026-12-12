@@ -127,7 +127,45 @@ SELECT id, name, email, email_verified_at FROM vendigo.users;
 
 ---
 
-## 4. Troubleshooting
+## 4. Email (operator invitations and other mail)
+
+By default `MAIL_MAILER=log`, so emails are only written to `storage/logs/laravel.log`. Nothing is sent. That is enough for most work.
+
+To **see the real invitation email** (the operator ID and the "Set your password" link), use the free **Mailtrap sandbox**. It catches every email in a test inbox, never delivers it to the real address, and needs no domain:
+
+1. Create a free account at https://mailtrap.io and open **Email Testing → Inboxes → My Sandbox**.
+2. Copy the number in the inbox URL (`.../inboxes/<number>/messages`): that is your sandbox ID.
+3. Create an API token: **Settings → API Tokens → Add Token** (give it access to your account and the inbox).
+4. Put this in **your own `.env`** (never commit it, and never put the token in `.env.example`):
+
+```env
+MAIL_MAILER=mailtrap-sdk
+MAIL_FROM_ADDRESS="noreply@vendigo.test"
+MAILTRAP_HOST=sandbox.api.mailtrap.io
+MAILTRAP_API_KEY=<your token>
+MAILTRAP_SANDBOX_ID=<your inbox number>
+```
+
+5. Clear the config cache and send a test email:
+
+```powershell
+php artisan config:clear
+```
+
+```powershell
+php artisan mail:test anyone@example.com
+```
+
+Open https://mailtrap.io/inboxes: the message should be there. Now "Add operator" (M1-4) emails land in the same inbox.
+
+Notes:
+- Do not use Mailtrap's `demomailtrap.co` demo sender: it can only email the account owner.
+- Real delivery (to actual inboxes) needs a verified sending domain, or SMTP from a service such as Gmail with an app password. That is only needed for a live demo.
+- Mail is sent when the code runs, so operator invitations are sent immediately; other notifications go through the queue worker that `composer dev` starts.
+
+---
+
+## 5. Troubleshooting
 
 | Problem | Fix |
 |---|---|

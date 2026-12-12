@@ -37,6 +37,11 @@ return [
 
     'mailers' => [
 
+        // Mailtrap email API (railsware/mailtrap-php). Needs MAILTRAP_API_KEY; see project_setup.md.
+        'mailtrap-sdk' => [
+            'transport' => 'mailtrap-sdk',
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
