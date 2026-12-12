@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Support\Areas;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +28,7 @@ Route::middleware('auth')->group(function () {
 
 // ---- Role homes (placeholders until the dashboards are built) ----
 
-Areas::admin(fn () => Route::view('/', 'dashboards.admin')->name('dashboard'));
+Areas::admin(fn () => Route::get('/', AdminDashboardController::class)->name('dashboard'));
 Areas::operator(fn () => Route::view('/', 'dashboards.operator')->name('dashboard'));
 Areas::account(fn () => Route::view('/', 'dashboards.account')->name('dashboard'));
 Areas::company(fn () => Route::view('/', 'dashboards.company')->name('dashboard'));

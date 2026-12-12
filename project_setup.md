@@ -84,6 +84,22 @@ Stock and sales come from [`database/data/demo_inventory.json`](database/data/de
 
 Edit either JSON (coordinates are approximate) and re-run `php artisan db:seed --class=DemoMachinesSeeder`. It is safe to run repeatedly. Dev-only passwords: never reuse them in production.
 
+
+### Demo data for the whole admin panel
+
+`php artisan db:seed` (or `migrate:fresh --seed`) fills **every admin page**. The data lives in JSON files, so you can read and edit it:
+
+| File | What it holds |
+|---|---|
+| [`demo_machines.json`](database/data/demo_machines.json) | 29 machines on Dhaka campuses |
+| [`demo_inventory.json`](database/data/demo_inventory.json) | products, slots, stock levels, sales rates (about 11,000 generated sales) |
+| [`demo_people.json`](database/data/demo_people.json) | regular users, extra companies (3 pending, 1 rejected, 1 suspended), operators |
+| [`demo_authority.json`](database/data/demo_authority.json) | machine applications, allocations, payments |
+| [`demo_activity.json`](database/data/demo_activity.json) | faults, audit log, settings, exports |
+
+Demo logins (dev only, password `password` for all): `admin@vendigo.test`, `pran@vendigo.test`, `akij@vendigo.test`, regular users such as `nadia@vendigo.test`, and operators `rahim4821`, `karim3057`, `jamal7712` (PRAN) and `shakil1946`, `mamun6203` (Akij) on the Operator tab.
+
+After editing a JSON file, re-run `php artisan db:seed`. It is safe to repeat: rows are matched by code, email or transaction ID, and the audit log is replaced.
 Notes:
 - This account has the `admin` role in the database. Role-based redirects (`/admin`) arrive in skeleton step S2, and the other demo logins (PRAN, Akij, operators, users — see `SKELETON.md` §16) in S10. Until S2 the admin still lands on the Breeze dashboard.
 - Change this password (Profile page) if the app is ever reachable from outside your computer.

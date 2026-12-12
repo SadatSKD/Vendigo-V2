@@ -29,5 +29,6 @@ class DatabaseSeeder extends Seeder
             ->save();
 
         $this->call(DemoMachinesSeeder::class);
+        $this->call(DemoAdminDataSeeder::class);
     }
 }

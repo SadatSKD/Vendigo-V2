@@ -1,0 +1,55 @@
+{
+  "_readme": "Faults, audit log entries, platform settings and past exports for the admin panel. Loaded by DemoAdminDataSeeder. 'reporter' is a key from demo_people.json users (or null for a guest who scanned the QR code); 'assigned' is an operator user_code. 'days_ago' / 'hours_ago' count back from now. Fault category is derived from the type.",
+  "faults": [
+    { "machine": "VND-0002", "type": "jam", "severity": "medium", "status": "assigned", "source": "web", "reporter": "nadia", "assigned": "rahim4821", "description": "Slot A3 is jammed, the biscuit is stuck halfway.", "days_ago": 1 },
+    { "machine": "VND-0004", "type": "motor", "severity": "high", "status": "escalated", "source": "qr", "reporter": null, "reporter_name": "Anonymous student", "reporter_contact": "01755000001", "assigned": "shakil1946", "description": "Machine is completely empty and the motor makes a grinding noise.", "days_ago": 2 },
+    { "machine": "VND-0008", "type": "display", "severity": "low", "status": "reported", "source": "qr", "reporter": null, "reporter_name": "Student", "description": "The display flickers when choosing a product.", "days_ago": 0 },
+    { "machine": "VND-0011", "type": "connectivity", "severity": "high", "status": "assigned", "source": "web", "reporter": "tanvir", "assigned": "karim3057", "description": "The machine has not reported for a full day, the screen says no network.", "days_ago": 1 },
+    { "machine": "VND-0014", "type": "payment_terminal", "severity": "high", "status": "reported", "source": "web", "reporter": "farhana", "description": "Card reader does not respond, money was taken but nothing dropped.", "days_ago": 0 },
+    { "machine": "VND-0027", "type": "power", "severity": "medium", "status": "assigned", "source": "web", "reporter": "imran", "assigned": "jamal7712", "description": "Machine is dark, looks like it lost power.", "days_ago": 2 },
+    { "machine": "VND-0001", "type": "jam", "severity": "low", "status": "resolved", "source": "qr", "reporter": null, "reporter_name": "Visitor", "assigned": "rahim4821", "description": "Chips bag stuck in A2.", "resolution_notes": "Cleared the jam and re-tested, vends normally.", "days_ago": 6, "resolved_days_ago": 5 },
+    { "machine": "VND-0009", "type": "damage", "severity": "medium", "status": "resolved", "source": "web", "reporter": "sumaiya", "assigned": "shakil1946", "description": "Glass panel has a crack at the corner.", "resolution_notes": "Replaced the panel.", "days_ago": 14, "resolved_days_ago": 11 },
+    { "machine": "VND-0012", "type": "other", "severity": "low", "status": "closed", "source": "web", "reporter": "rakib", "assigned": "karim3057", "description": "Price label for slot B2 is wrong.", "resolution_notes": "Label corrected.", "days_ago": 20, "resolved_days_ago": 19, "closed_days_ago": 18 },
+    { "machine": "VND-0019", "type": "motor", "severity": "medium", "status": "closed", "source": "qr", "reporter": null, "reporter_name": "Student", "assigned": "karim3057", "description": "Spiral in B3 does not turn.", "resolution_notes": "Replaced the motor.", "days_ago": 25, "resolved_days_ago": 22, "closed_days_ago": 21 },
+    { "machine": "VND-0020", "type": "display", "severity": "low", "status": "assigned", "source": "web", "reporter": "mehzabin", "assigned": "mamun6203", "description": "Screen is dim and hard to read in daylight.", "days_ago": 3 },
+    { "machine": "VND-0006", "type": "other", "severity": "low", "status": "reported", "source": "qr", "reporter": null, "reporter_name": "Passer-by", "description": "This machine is not stocked yet. When will it open?", "days_ago": 1 },
+    { "machine": "VND-0023", "type": "jam", "severity": "medium", "status": "closed", "source": "web", "reporter": "nadia", "assigned": "mamun6203", "description": "Cola stuck in B1.", "resolution_notes": "Cleared and tested.", "days_ago": 30, "resolved_days_ago": 29, "closed_days_ago": 28 }
+  ],
+  "audit": [
+    { "user": "admin@vendigo.test", "action": "company.approved", "subject_machine": null, "company": "pran", "meta": { "note": "Documents verified" }, "hours_ago": 700 },
+    { "user": "admin@vendigo.test", "action": "company.approved", "subject_machine": null, "company": "akij", "meta": { "note": "Documents verified" }, "hours_ago": 690 },
+    { "user": "admin@vendigo.test", "action": "company.rejected", "subject_machine": null, "company": "quickmunch", "meta": { "note": "Trade licence could not be verified." }, "hours_ago": 280 },
+    { "user": "admin@vendigo.test", "action": "company.suspended", "subject_machine": null, "company": "sunrise", "meta": { "reason": "Unpaid renewals" }, "hours_ago": 160 },
+    { "user": "admin@vendigo.test", "action": "machine.created", "subject_machine": "VND-0029", "company": null, "meta": { "address": "Kurmitola, Dhaka" }, "hours_ago": 600 },
+    { "user": "admin@vendigo.test", "action": "machine.allocated", "subject_machine": "VND-0001", "company": "pran", "meta": { "months": 12 }, "hours_ago": 520 },
+    { "user": "admin@vendigo.test", "action": "machine.allocated", "subject_machine": "VND-0003", "company": "akij", "meta": { "months": 12 }, "hours_ago": 500 },
+    { "user": "admin@vendigo.test", "action": "application.approved", "subject_machine": "VND-0016", "company": null, "meta": { "applicant": "Imran Khan" }, "hours_ago": 118 },
+    { "user": "admin@vendigo.test", "action": "application.rejected", "subject_machine": "VND-0021", "company": null, "meta": { "applicant": "Rakib Chowdhury" }, "hours_ago": 216 },
+    { "user": "admin@vendigo.test", "action": "application.more_info", "subject_machine": "VND-0007", "company": null, "meta": { "applicant": "Farhana Akter" }, "hours_ago": 96 },
+    { "user": "pran@vendigo.test", "action": "product.created", "subject_machine": null, "company": "pran", "meta": { "name": "Frooto Mango Drink 250ml" }, "hours_ago": 480 },
+    { "user": "akij@vendigo.test", "action": "product.created", "subject_machine": null, "company": "akij", "meta": { "name": "Energy Drink 250ml" }, "hours_ago": 470 },
+    { "user": "pran@vendigo.test", "action": "operator.invited", "subject_machine": null, "company": "pran", "meta": { "operator": "rahim4821" }, "hours_ago": 450 },
+    { "user": "akij@vendigo.test", "action": "operator.invited", "subject_machine": null, "company": "akij", "meta": { "operator": "shakil1946" }, "hours_ago": 440 },
+    { "user": "rahim@vendigo.test", "action": "stock.restocked", "subject_machine": "VND-0001", "company": "pran", "meta": { "units": 42 }, "hours_ago": 60 },
+    { "user": "shakil@vendigo.test", "action": "stock.restocked", "subject_machine": "VND-0009", "company": "akij", "meta": { "units": 35 }, "hours_ago": 52 },
+    { "user": "karim@vendigo.test", "action": "stock.restocked", "subject_machine": "VND-0012", "company": "pran", "meta": { "units": 28 }, "hours_ago": 40 },
+    { "user": "mamun@vendigo.test", "action": "fault.assigned", "subject_machine": "VND-0020", "company": "akij", "meta": { "operator": "mamun6203" }, "hours_ago": 70 },
+    { "user": "shakil@vendigo.test", "action": "fault.escalated", "subject_machine": "VND-0004", "company": "akij", "meta": { "reason": "Motor needs replacing" }, "hours_ago": 30 },
+    { "user": "karim@vendigo.test", "action": "fault.resolved", "subject_machine": "VND-0019", "company": "pran", "meta": { "notes": "Replaced the motor" }, "hours_ago": 520 },
+    { "user": "pran@vendigo.test", "action": "settings.updated", "subject_machine": null, "company": "pran", "meta": { "low_stock_threshold": 4 }, "hours_ago": 200 },
+    { "user": "admin@vendigo.test", "action": "settings.updated", "subject_machine": null, "company": null, "meta": { "offline_after_hours": 6 }, "hours_ago": 360 },
+    { "user": "pran@vendigo.test", "action": "export.created", "subject_machine": null, "company": "pran", "meta": { "dataset": "sales", "format": "csv" }, "hours_ago": 36 },
+    { "user": "admin@vendigo.test", "action": "payment.recorded", "subject_machine": "VND-0011", "company": "pran", "meta": { "amount": 1000, "kind": "renewal_fee" }, "hours_ago": 480 },
+    { "user": "admin@vendigo.test", "action": "machine.suspended", "subject_machine": "VND-0022", "company": "pran", "meta": { "reason": "Renewal fee overdue" }, "hours_ago": 150 }
+  ],
+  "settings": {
+    "platform": { "low_stock_threshold": 3, "offline_after_hours": 6, "application_fee": 500, "renewal_fee": 1000, "authority_months": 12 },
+    "companies": { "pran": { "low_stock_threshold": 4 }, "akij": { "offline_after_hours": 8 } }
+  },
+  "exports": [
+    { "user": "admin@vendigo.test", "company": null, "dataset": "machines", "format": "csv", "status": "completed", "days_ago": 5 },
+    { "user": "pran@vendigo.test", "company": "pran", "dataset": "sales", "format": "csv", "status": "completed", "days_ago": 1 },
+    { "user": "akij@vendigo.test", "company": "akij", "dataset": "stock", "format": "sheets", "status": "completed", "days_ago": 3 },
+    { "user": "admin@vendigo.test", "company": null, "dataset": "faults", "format": "csv", "status": "failed", "days_ago": 2 }
+  ]
+}

@@ -1,7 +1,28 @@
-{{-- M1-4 Company and operator management · Member 1 · Eeshan. Replace this stub with the real page (keep the layout, delete the banner). --}}
+{{-- M1-4 Companies · Member 1 · Eeshan. List built by the skeleton; add company detail, operators and suspend/reinstate. --}}
 <x-app-layout title="Companies" :crumbs="['Companies']">
-    <x-ui.page-header eyebrow="M1-4" title="Companies" />
+    <x-ui.page-header eyebrow="M1-4" title="Companies" subtitle="Suppliers that lease machines from Vendigo." />
 
-    <x-ui.stub-banner feature="M1-4 Companies" owner="Member 1 · Eeshan" role="Admin" url="/admin/companies"
-        note="Route admin.companies.index → App\Modules\Company\Http\Controllers\AdminCompanyController@index. Requirements: REQUIREMENTS.md, feature M1-4." />
+    <x-ui.filter-bar>
+        <x-ui.input name="q" :value="request('q')" placeholder="Search company or brand" icon="search" />
+        <x-ui.select name="status" :options="$statusOptions" :selected="request('status')" placeholder="Any status" />
+    </x-ui.filter-bar>
+
+    @if ($companies->isEmpty())
+        <x-ui.empty-state icon="building" title="No companies match" message="Try a different search or clear the filters." />
+    @else
+        <x-ui.table>
+            <x-slot:head><tr><th>Company</th><th>Owner</th><th>Status</th><th class="text-right">Machines</th><th class="text-right">Operators</th><th class="text-right">Sales, 30 days</th><th>Joined</th></tr></x-slot:head>
+            @foreach ($companies as $c)
+                <tr>
+                    <td data-label="Company"><b>{{ $c->company_name }}</b><p class="text-xs text-subtle">{{ $c->brand }} · TL {{ $c->trade_license_no }}</p></td>
+                    <td data-label="Owner">{{ $c->owner?->name }}<p class="text-xs text-subtle">{{ $c->owner?->email }}</p></td>
+                    <td data-label="Status"><x-ui.badge :status="$c->status" dot /></td>
+                    <td data-label="Machines" class="text-right">{{ $c->machines_count }}</td>
+                    <td data-label="Operators" class="text-right">{{ $c->operators_count }}</td>
+                    <td data-label="Sales, 30 days" class="text-right font-bold">৳{{ number_format($revenue[$c->id] ?? 0) }}</td>
+                    <td data-label="Joined" class="text-sm text-muted">{{ $c->created_at->format('d M Y') }}</td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
 </x-app-layout>
