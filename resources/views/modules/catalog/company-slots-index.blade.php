@@ -1,7 +1,16 @@
-{{-- M4-1 Product catalog and slot setup · Member 4 · Sadman. Replace this stub with the real page (keep the layout, delete the banner). --}}
-<x-app-layout title="Slots" :crumbs="['Slots']">
-    <x-ui.page-header eyebrow="M4-1" title="Slots" />
+{{-- M4-1 Slot setup · Member 4 · Sadman. Read-only layout built by the skeleton; add product assignment and capacity edits. --}}
+<x-app-layout :title="$machine->name.' · Slots'" :crumbs="['My machines' => route('company.machines.index'), $machine->code, 'Slots']">
+    <x-ui.page-header eyebrow="M4-1" :title="$machine->name" :subtitle="'Slot layout · '.$machine->code">
+        <x-ui.button :href="route('company.stock.index', $machine)" variant="secondary">Stock</x-ui.button>
+    </x-ui.page-header>
 
-    <x-ui.stub-banner feature="M4-1 Slots" owner="Member 4 · Sadman" role="Replenisher" url="/company/machines/{machine}/slots"
-        note="Route company.slots.index → App\Modules\Catalog\Http\Controllers\CompanySlotController@index. Requirements: REQUIREMENTS.md, feature M4-1." />
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        @foreach ($slots as $s)
+            <x-ui.card>
+                <div class="flex items-start justify-between"><b class="vnd-heading text-2xl">{{ $s->slot_code }}</b><span class="text-xs text-muted">cap. {{ $s->capacity }}</span></div>
+                <p class="mt-2 font-bold">{{ $s->product?->name ?? 'Empty' }}</p>
+                <p class="text-sm text-muted">@if ($s->product)৳{{ number_format($s->product->unit_price) }} · {{ $s->product->category }}@else No product assigned @endif</p>
+            </x-ui.card>
+        @endforeach
+    </div>
 </x-app-layout>

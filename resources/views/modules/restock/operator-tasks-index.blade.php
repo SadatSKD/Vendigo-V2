@@ -3,5 +3,5 @@
     <x-ui.page-header eyebrow="M3-2" title="My tasks" />
 
     <x-ui.stub-banner feature="M3-2 My tasks" owner="Member 3 · Sadat" role="Operator" url="/operator/tasks"
-        note="Route operator.tasks.index → App\Modules\Restock\Http\Controllers\OperatorTaskController@index. Requirements: REQUIREMENTS.md, feature M3-2." />
+        note="Route operator.tasks.index → App\Modules\Restock\Http\Controllers\OperatorTaskController@index. Requirements: docs/REQUIREMENTS.md, feature M3-2." />
 </x-app-layout>

@@ -1,6 +1,6 @@
 # Vendigo — Revised Functional Requirements (v2)
 
-> Replaces `Group_1_Assignment_01_Functional_Requirements_Revised.pdf`.
+> Replaces `source/Group_1_Assignment_01_Functional_Requirements_Revised.pdf`.
 > Sources merged: **Project Storyline** (Dec 10, authoritative), **handwritten skeleton plan**, **original assignment**.
 > Companion docs: [SKELETON.md](SKELETON.md) (what we build first) · [PLAN.md](PLAN.md) (who builds what).
 

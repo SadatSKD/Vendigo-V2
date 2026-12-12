@@ -3,5 +3,5 @@
     <x-ui.page-header eyebrow="M1-4" title="Register your company" />
 
     <x-ui.stub-banner feature="M1-4 Register your company" owner="Member 1 · Eeshan" role="Signed-in users" url="/register/replenisher"
-        note="Route register.replenisher → App\Modules\Company\Http\Controllers\CompanyRegistrationController@create. Requirements: REQUIREMENTS.md, feature M1-4." />
+        note="Route register.replenisher → App\Modules\Company\Http\Controllers\CompanyRegistrationController@create. Requirements: docs/REQUIREMENTS.md, feature M1-4." />
 </x-public-layout>

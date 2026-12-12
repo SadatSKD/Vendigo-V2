@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Support\Areas;
 use Illuminate\Support\Facades\Route;
@@ -31,7 +32,7 @@ Route::middleware('auth')->group(function () {
 Areas::admin(fn () => Route::get('/', AdminDashboardController::class)->name('dashboard'));
 Areas::operator(fn () => Route::view('/', 'dashboards.operator')->name('dashboard'));
 Areas::account(fn () => Route::view('/', 'dashboards.account')->name('dashboard'));
-Areas::company(fn () => Route::view('/', 'dashboards.company')->name('dashboard'));
+Areas::company(fn () => Route::get('/', CompanyDashboardController::class)->name('dashboard'));
 
 // A company that is not approved yet lands here (no `approved` middleware).
 Route::middleware(['auth', 'role:replenisher'])->prefix('company')->name('company.')->group(function () {

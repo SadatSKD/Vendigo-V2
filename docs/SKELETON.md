@@ -453,3 +453,9 @@ Each step ends with a commit to `main`. Rough effort: **3â€“5 working days*
 
 Real feature logic for anything in `app/Modules/*` (only stubs), real Google/SSLCommerz/SendGrid/Sheets drivers, replenisher registration form, operator invites, approvals, task generation, CSV import, analytics queries, audit viewer, settings screens, exports, QR printing, fault workflow. Those are the members' features (see PLAN.md).
 
+
+## Real-time refresh (added after S7)
+
+Every signed-in page is live. `resources/js/live.js` reads `<meta name="vendigo-channels">` (the user's own channel, `admin` or `replenisher.{id}` / `operator.{id}`, and the public `machines` channel), listens for `MachineUpdated`, `StockChanged`, `SaleRecorded`, `FaultUpdated`, `TaskUpdated`, `RestockNoticeCreated`, `ApplicationUpdated` and notifications, then re-fetches the page and swaps every `[data-live]` region (the layout's `<main>` by default) and the bell counter. The map card carries `data-no-live` because it updates itself; a region is never swapped while the user is typing inside it. The "Live" pill in the top bar shows the socket is connected.
+
+For a feature to appear live you only have to dispatch its event after the change (the events already exist in `app/Events`). Pages need no extra code.

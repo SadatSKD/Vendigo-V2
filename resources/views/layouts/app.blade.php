@@ -30,7 +30,7 @@
     <div class="vnd-backdrop min-h-screen lg:pl-64">
         @include('layouts.partials.topbar', ['crumbs' => $crumbs])
 
-        <main class="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-7 sm:px-6 lg:px-10 lg:pb-12">
+        <main data-live class="mx-auto w-full max-w-[1500px] px-4 pb-28 pt-7 sm:px-6 lg:px-10 lg:pb-12">
             {{ $slot }}
         </main>
     </div>

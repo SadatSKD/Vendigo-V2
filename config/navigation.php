@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 | Sidebar navigation (all roles) — owned by the skeleton, do not edit per feature.
 |--------------------------------------------------------------------------
-| Every item is pre-declared here and points at its stub route (SKELETON.md §8).
+| Every item is pre-declared here and points at its stub route (docs/SKELETON.md §8).
 | Items whose route does not exist yet render as disabled ("soon"), so the menu is
 | complete from day one and becomes live as routes appear.
 |

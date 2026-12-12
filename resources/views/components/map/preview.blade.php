@@ -6,7 +6,7 @@
     Data: GET /api/public/machines. Live: Echo `machines` channel. Hover: name + location. Click: opens the machine details page (finder.show).
 --}}
 @props(['height' => '26rem', 'showStatus' => false, 'legend' => true])
-<div {{ $attributes->class('overflow-hidden border border-line bg-surface') }}
+<div data-no-live {{ $attributes->class('overflow-hidden border border-line bg-surface') }}
      :class="full ? 'fixed inset-0 z-[100] rounded-none' : 'relative rounded-2xl'"
      :style="full ? { height: '100dvh' } : { height: '{{ $height }}' }"
      @keydown.escape.window="full && toggleFull()"
@@ -35,7 +35,7 @@
         <div>
             <x-ui.icon name="pin" :size="8" class="mx-auto text-subtle" />
             <p class="vnd-heading mt-3 text-lg">Map key missing</p>
-            <p class="mt-1 max-w-sm text-sm text-muted">Set <code class="text-brand">MAPS_KEY</code> in your <code>.env</code> and reload. See project_setup.md.</p>
+            <p class="mt-1 max-w-sm text-sm text-muted">Set <code class="text-brand">MAPS_KEY</code> in your <code>.env</code> and reload. See docs/project_setup.md.</p>
         </div>
     </div>
 

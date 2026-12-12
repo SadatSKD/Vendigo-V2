@@ -73,14 +73,14 @@ php artisan migrate:fresh --seed
 
 ### Demo machines (29 Dhaka campuses)
 
-`php artisan db:seed` also loads 29 demo machines (public and private universities, colleges and high schools in Dhaka) from [`database/data/demo_machines.json`](database/data/demo_machines.json), so the map and every machine page have data from day one. They are split across two demo companies, with a mix of states (active, in the pool, reserved, suspended; normal, low stock, empty, offline).
+`php artisan db:seed` also loads 29 demo machines (public and private universities, colleges and high schools in Dhaka) from [`database/data/demo_machines.json`](../database/data/demo_machines.json), so the map and every machine page have data from day one. They are split across two demo companies, with a mix of states (active, in the pool, reserved, suspended; normal, low stock, empty, offline).
 
 | Demo company login | Password |
 |---|---|
 | `pran@vendigo.test` | `password` |
 | `akij@vendigo.test` | `password` |
 
-Stock and sales come from [`database/data/demo_inventory.json`](database/data/demo_inventory.json): 12 products (6 per company), 8 slots per machine, stock levels chosen so the map shows normal, low-stock and empty machines, and about 11,000 generated sales over the last 30 days (same numbers for everyone). Click a pin on the map to see stock per slot and units sold (admins and the owning company only).
+Stock and sales come from [`database/data/demo_inventory.json`](../database/data/demo_inventory.json): 12 products (6 per company), 8 slots per machine, stock levels chosen so the map shows normal, low-stock and empty machines, and about 11,000 generated sales over the last 30 days (same numbers for everyone). Click a pin on the map to see stock per slot and units sold (admins and the owning company only).
 
 Edit either JSON (coordinates are approximate) and re-run `php artisan db:seed --class=DemoMachinesSeeder`. It is safe to run repeatedly. Dev-only passwords: never reuse them in production.
 
@@ -91,11 +91,12 @@ Edit either JSON (coordinates are approximate) and re-run `php artisan db:seed -
 
 | File | What it holds |
 |---|---|
-| [`demo_machines.json`](database/data/demo_machines.json) | 29 machines on Dhaka campuses |
-| [`demo_inventory.json`](database/data/demo_inventory.json) | products, slots, stock levels, sales rates (about 11,000 generated sales) |
-| [`demo_people.json`](database/data/demo_people.json) | regular users, extra companies (3 pending, 1 rejected, 1 suspended), operators |
-| [`demo_authority.json`](database/data/demo_authority.json) | machine applications, allocations, payments |
-| [`demo_activity.json`](database/data/demo_activity.json) | faults, audit log, settings, exports |
+| [`demo_machines.json`](../database/data/demo_machines.json) | 29 machines on Dhaka campuses |
+| [`demo_inventory.json`](../database/data/demo_inventory.json) | products, slots, stock levels, sales rates (about 11,000 generated sales) |
+| [`demo_people.json`](../database/data/demo_people.json) | regular users, extra companies (3 pending, 1 rejected, 1 suspended), operators |
+| [`demo_authority.json`](../database/data/demo_authority.json) | machine applications, allocations, payments |
+| [`demo_activity.json`](../database/data/demo_activity.json) | faults, audit log, settings, exports |
+| [`demo_restock.json`](../database/data/demo_restock.json) | restock notices, tasks and past restock visits (company and operator pages) |
 
 Demo logins (dev only, password `password` for all): `admin@vendigo.test`, `pran@vendigo.test`, `akij@vendigo.test`, regular users such as `nadia@vendigo.test`, and operators `rahim4821`, `karim3057`, `jamal7712` (PRAN) and `shakil1946`, `mamun6203` (Akij) on the Operator tab.
 

@@ -4,11 +4,11 @@ Vending-machine management platform (CSE471 Group 1). Laravel 12 · Blade · Tai
 
 | Doc | Read it for |
 |---|---|
-| [REQUIREMENTS.md](REQUIREMENTS.md) | What we are building (revised requirements, roles, business rules) |
-| [SKELETON.md](SKELETON.md) | The shared base: schema, routes, seams, real-time, machine API, conventions |
-| [PLAN.md](PLAN.md) | Who builds what, timeline, demo script |
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | What we are building (revised requirements, roles, business rules) |
+| [docs/SKELETON.md](docs/SKELETON.md) | The shared base: schema, routes, seams, real-time, machine API, conventions |
+| [docs/PLAN.md](docs/PLAN.md) | Who builds what, timeline, demo script |
 
-> **Status:** skeleton in progress. See `SKELETON.md` §18 for the step list (S0 done = project, auth scaffolding, tests, CI).
+> **Status:** skeleton in progress. See `docs/SKELETON.md` §18 for the step list (S0 done = project, auth scaffolding, tests, CI).
 
 ## Prerequisites
 
@@ -51,4 +51,4 @@ App: http://localhost:8000
 
 ## Rules of the road
 
-Only edit your own feature folders, branch per task (`feat/m<n>-<short>`), one reviewer per PR, never commit `.env` or API keys. Full rules: `SKELETON.md` §17 and `PLAN.md` §3.
+Only edit your own feature folders, branch per task (`feat/m<n>-<short>`), one reviewer per PR, never commit `.env` or API keys. Full rules: `docs/SKELETON.md` §17 and `docs/PLAN.md` §3.

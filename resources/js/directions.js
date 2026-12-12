@@ -109,7 +109,7 @@ export function registerDirections(Alpine) {
                     })).filter((s) => s.text),
                 };
             } catch (e) {
-                console.warn("Routes failed. Enable the Routes API for this Maps key (see project_setup.md).", e);
+                console.warn("Routes failed. Enable the Routes API for this Maps key (see docs/project_setup.md).", e);
                 this.route = null;
                 this.message = "Directions are not available right now. Use \"Navigate in Google Maps\" instead.";
             }

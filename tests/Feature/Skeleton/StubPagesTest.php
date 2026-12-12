@@ -28,31 +28,16 @@ test('every stub page opens for its own role', function (string $route, string $
     $request->get(route($route))->assertOk()->assertSee('Not built yet');
 })->with([
     ['admin.machines.create', 'admin'],
-    ['company.machines.index', 'company'],
     ['operator.stock.index', 'operator'],
-    ['company.faults.index', 'company'],
     ['operator.faults.index', 'operator'],
     ['account.faults.index', 'account'],
-    ['company.operators.index', 'company'],
-    ['company.profile.edit', 'company'],
     ['register.replenisher', 'public'],
-    ['company.payments.index', 'company'],
     ['account.applications.index', 'account'],
     ['account.applications.create', 'account'],
     ['notifications.index', 'auth'],
-    ['company.renewals.index', 'company'],
     ['finder.index', 'public'],
-    ['company.restock.index', 'company'],
     ['operator.tasks.index', 'operator'],
-    ['company.sales.index', 'company'],
-    ['company.sales.import', 'company'],
-    ['company.analytics.index', 'company'],
-    ['company.products.index', 'company'],
-    ['company.replenishments.index', 'company'],
     ['operator.history.index', 'operator'],
-    ['company.audit.index', 'company'],
-    ['company.settings.edit', 'company'],
-    ['company.exports.index', 'company'],
 ]);
 
 test('every role area keeps guests out', function (string $route, string $area) {

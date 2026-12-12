@@ -1,0 +1,11 @@
+# Vendigo documentation
+
+| File | What it is |
+|---|---|
+| [project_setup.md](project_setup.md) | Run the project on your computer: URLs, admin login, demo data and logins, MySQL Workbench, email, troubleshooting |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | What we are building: revised requirements, roles, business rules |
+| [SKELETON.md](SKELETON.md) | The shared base: schema, routes, seams, real-time, machine API, conventions, build steps |
+| [PLAN.md](PLAN.md) | Who builds what, timeline, demo script |
+| [source/](source/) | The original course documents (storyline, first requirements, handwritten plan) as PDFs |
+
+The top-level [README](../README.md) has the quick start.

@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      *
-     * Skeleton step S10 adds the full demo world (see SKELETON.md section 16). Demo machines come from database/data/demo_machines.json.
+     * Skeleton step S10 adds the full demo world (see docs/SKELETON.md section 16). Demo machines come from database/data/demo_machines.json.
      * For now this creates the initial admin login.
      * DEV ONLY: change or remove this account before any real deployment.
      */
@@ -30,5 +30,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(DemoMachinesSeeder::class);
         $this->call(DemoAdminDataSeeder::class);
+        $this->call(DemoRestockSeeder::class);
     }
 }

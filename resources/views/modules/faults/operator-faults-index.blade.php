@@ -3,5 +3,5 @@
     <x-ui.page-header eyebrow="M1-3" title="Faults" />
 
     <x-ui.stub-banner feature="M1-3 Faults" owner="Member 1 · Eeshan" role="Operator" url="/operator/faults"
-        note="Route operator.faults.index → App\Modules\Faults\Http\Controllers\OperatorFaultController@index. Requirements: REQUIREMENTS.md, feature M1-3." />
+        note="Route operator.faults.index → App\Modules\Faults\Http\Controllers\OperatorFaultController@index. Requirements: docs/REQUIREMENTS.md, feature M1-3." />
 </x-app-layout>

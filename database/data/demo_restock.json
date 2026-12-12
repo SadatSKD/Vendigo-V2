@@ -1,0 +1,38 @@
+{
+  "_readme": "Restock notices, restock tasks and past replenishments for the company and operator pages. Loaded by DemoRestockSeeder. Items are derived from each machine's slots: a task suggests topping up every slot at or below the low-stock level, a replenishment refills the listed number of slots. 'operator' is a user_code from demo_people.json.",
+  "notices": [
+    { "machine": "VND-0002", "status": "open", "hours_ago": 3, "reason": "Two slots at or below the low-stock level" },
+    { "machine": "VND-0004", "status": "open", "hours_ago": 9, "reason": "Every slot is empty" },
+    { "machine": "VND-0010", "status": "acknowledged", "hours_ago": 20, "reason": "Low stock on three slots" },
+    { "machine": "VND-0014", "status": "acknowledged", "hours_ago": 30, "reason": "Out of stock" },
+    { "machine": "VND-0020", "status": "open", "hours_ago": 5, "reason": "Low stock on two slots" },
+    { "machine": "VND-0001", "status": "closed", "hours_ago": 120, "reason": "Low stock on one slot" },
+    { "machine": "VND-0012", "status": "closed", "hours_ago": 200, "reason": "Low stock on two slots" }
+  ],
+  "tasks": [
+    { "machine": "VND-0002", "operator": "rahim4821", "source": "notice", "status": "pending", "scheduled_in_days": 0 },
+    { "machine": "VND-0004", "operator": "shakil1946", "source": "notice", "status": "in_progress", "scheduled_in_days": 0 },
+    { "machine": "VND-0010", "operator": "shakil1946", "source": "notice", "status": "pending", "scheduled_in_days": 1 },
+    { "machine": "VND-0014", "operator": "karim3057", "source": "auto", "status": "in_progress", "scheduled_in_days": 0 },
+    { "machine": "VND-0020", "operator": "mamun6203", "source": "manual", "status": "pending", "scheduled_in_days": 1 },
+    { "machine": "VND-0001", "operator": "rahim4821", "source": "notice", "status": "completed", "scheduled_in_days": -4 },
+    { "machine": "VND-0012", "operator": "karim3057", "source": "auto", "status": "completed", "scheduled_in_days": -8 },
+    { "machine": "VND-0023", "operator": "mamun6203", "source": "manual", "status": "cancelled", "scheduled_in_days": -3 }
+  ],
+  "replenishments": [
+    { "machine": "VND-0001", "operator": "rahim4821", "days_ago": 4, "slots": 3 },
+    { "machine": "VND-0001", "operator": "rahim4821", "days_ago": 11, "slots": 4 },
+    { "machine": "VND-0005", "operator": "rahim4821", "days_ago": 6, "slots": 5 },
+    { "machine": "VND-0008", "operator": "rahim4821", "days_ago": 2, "slots": 4 },
+    { "machine": "VND-0008", "operator": "rahim4821", "days_ago": 9, "slots": 6 },
+    { "machine": "VND-0012", "operator": "karim3057", "days_ago": 8, "slots": 3 },
+    { "machine": "VND-0019", "operator": "karim3057", "days_ago": 5, "slots": 4 },
+    { "machine": "VND-0024", "operator": "jamal7712", "days_ago": 7, "slots": 5 },
+    { "machine": "VND-0003", "operator": "shakil1946", "days_ago": 3, "slots": 4 },
+    { "machine": "VND-0009", "operator": "shakil1946", "days_ago": 6, "slots": 5 },
+    { "machine": "VND-0013", "operator": "shakil1946", "days_ago": 10, "slots": 3 },
+    { "machine": "VND-0015", "operator": "mamun6203", "days_ago": 2, "slots": 4 },
+    { "machine": "VND-0023", "operator": "mamun6203", "days_ago": 12, "slots": 5 },
+    { "machine": "VND-0025", "operator": "mamun6203", "days_ago": 8, "slots": 3 }
+  ]
+}

@@ -1,6 +1,7 @@
 <x-app-layout title="Admin dashboard" :crumbs="['Dashboard']">
     <x-ui.page-header eyebrow="Vendigo admin" :title="'Hello, '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" subtitle="Network overview: machines, companies, approvals and payments." />
 
+    <div data-live>
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-ui.stat-tile label="Machines" :value="$stats['machines']" :hint="$stats['active'].' active'" icon="machine" />
         <x-ui.stat-tile label="Pending approvals" :value="$stats['pending']" hint="companies + applications" icon="inbox" tone="warn" />
@@ -37,6 +38,8 @@
             @endforelse
             <div class="border-t border-line px-5 py-3"><a href="{{ route('admin.audit.index') }}" class="text-sm font-bold text-brand hover:underline">Open the audit log →</a></div>
         </x-ui.card>
+    </div>
+
     </div>
 
     <x-ui.card class="mt-6" title="Live map" subtitle="Every Vendigo machine, updated in real time.">
