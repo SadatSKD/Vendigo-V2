@@ -26,7 +26,7 @@ cd "C:\Web Projects\Vendigo-V2"
 composer dev
 ```
 
-`composer dev` starts the web server, the queue worker, the Reverb WebSocket server (port 8080) and Vite together. Later skeleton steps add the scheduler and the simulator to the same command. Live updates need the queue worker running, because broadcasts are queued.
+`composer dev` starts the web server, the queue worker, the Reverb WebSocket server (port 8080) and Vite together. It also starts the vending-machine simulator on port 8001. Live updates need the queue worker running, because broadcasts are queued.
 
 **Simplest alternative** (if you only want to look at pages; assets are already built):
 
@@ -45,7 +45,7 @@ Stop everything with **Ctrl + C**.
 | Register (normal user) | http://localhost:8000/register |
 | Dashboard (after login) | http://localhost:8000/dashboard |
 | Design system / component showcase (log in first, local only) | http://localhost:8000/design |
-| Vending-machine simulator *(arrives in skeleton step S9)* | http://localhost:8001 |
+| Vending-machine simulator | http://localhost:8001 |
 
 > If styles look broken, run `npm run build` once (or keep `npm run dev` running).
 
@@ -219,7 +219,7 @@ Notes:
 
 ## Machine API (try it without the simulator)
 
-The simulator is not built yet, but the API already works. The demo key comes from `SIMULATOR_KEY` in `.env` (default `demo-simulator-key`, refused when `APP_ENV=production`).
+The simulator (below) is the friendly way to use the API; you can also call it directly. The demo key comes from `SIMULATOR_KEY` in `.env` (default `demo-simulator-key`, refused when `APP_ENV=production`).
 
 ```powershell
 curl.exe -H "X-Simulator-Key: demo-simulator-key" http://localhost:8000/api/v1/machines/VND-0001
@@ -229,3 +229,9 @@ curl.exe -X POST -H "Accept: application/json" -H "X-Simulator-Key: demo-simulat
 A purchase lowers the stock, records a sale and pushes live updates to the admin and company pages. Answers: `201` sold, `404` no such slot, `409` sold out, `423` machine not in service, `401` bad key, `429` over 60 requests a minute. A real machine uses a token instead: `php artisan machine:token VND-0001` prints one (shown once) to send as `X-Machine-Token`. Full contract: [SKELETON.md](SKELETON.md) section 14.
 
 `php artisan test` includes `tests/Concurrency`: three separate PHP processes buy the last item at once, and exactly one gets `201`.
+
+## Vending-machine simulator
+
+`composer dev` starts it on http://localhost:8001 (or run `php -S localhost:8001 -t simulator/public` yourself). Open `http://localhost:8001/?machine=VND-0001`, or leave off the machine to pick one from a list. Tap an item, choose bKash or Card (a fake 2-second payment), and the machine dispenses it. The purchase is a real sale: the stock drops, the map pin can change colour, and the admin and company pages update live.
+
+It needs no setup: it talks to the app on `http://localhost:8000` with the default demo key. If you changed `SIMULATOR_KEY` in the main `.env`, copy `simulator/.env.example` to `simulator/.env` and set the same key. The key stays in PHP on the server, never in the browser. It is plain PHP and vanilla JS, no build step: `simulator/public/index.php` is the screen and `simulator/public/proxy.php` forwards to the Vendigo API.
