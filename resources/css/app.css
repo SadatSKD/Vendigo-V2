@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+    :root {
+        color-scheme: dark;
+    }
+
+    html {
+        background-color: theme('colors.canvas');
+    }
+
+    body {
+        @apply bg-canvas font-sans text-fg antialiased;
+        font-feature-settings: 'cv11', 'ss01';
+    }
+
+    ::selection {
+        background: theme('colors.brand.DEFAULT');
+        color: theme('colors.brand.ink');
+    }
+
+    :focus-visible {
+        outline: 2px solid theme('colors.brand.DEFAULT');
+        outline-offset: 2px;
+    }
+
+    /* Inputs the @tailwindcss/forms reset would otherwise paint white */
+    [type='text'],
+    [type='email'],
+    [type='password'],
+    [type='number'],
+    [type='tel'],
+    [type='url'],
+    [type='search'],
+    [type='date'],
+    [type='datetime-local'],
+    [type='time'],
+    select,
+    textarea {
+        @apply border-line bg-surface-2 text-fg placeholder-subtle;
+    }
+
+    [type='checkbox'],
+    [type='radio'] {
+        @apply border-line-strong bg-surface-2 text-brand focus:ring-brand/40 focus:ring-offset-0;
+    }
+
+    /* Slim dark scrollbars */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: theme('colors.line.strong') transparent;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Components                                                          */
+/* ------------------------------------------------------------------ */
+@layer components {
+    /* The brand heading look: heavy, italic, uppercase. */
+    .vnd-heading {
+        @apply font-display font-black uppercase italic tracking-tight;
+    }
+
+    /* Small uppercase label above things. */
+    .vnd-eyebrow {
+        @apply text-[11px] font-bold uppercase tracking-[0.16em] text-muted;
+    }
+
+    /* Tabular figures for numbers in tables and tiles. */
+    .vnd-num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Page background: faint lime glow + dotted grid, fixed behind content. */
+    .vnd-backdrop {
+        background-image:
+            radial-gradient(60rem 28rem at 85% -10%, rgb(184 244 0 / 0.07), transparent 60%),
+            radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px);
+        background-size: auto, 22px 22px;
+    }
+
+    /* Data tables --------------------------------------------------- */
+    .vnd-table th {
+        @apply whitespace-nowrap px-4 py-3 text-left text-[11px] font-extrabold uppercase italic tracking-wider text-fg;
+    }
+
+    .vnd-table td {
+        @apply px-4 py-3.5 align-middle text-sm text-fg;
+    }
+
+    .vnd-table tbody tr {
+        @apply border-t border-line transition-colors hover:bg-surface-2/70;
+    }
+
+    /* On phones the table turns into stacked cards. Give each <td> a data-label. */
+    @media (max-width: 639px) {
+        .vnd-table-stack thead {
+            display: none;
+        }
+
+        .vnd-table-stack tbody tr {
+            display: block;
+            padding: 0.75rem 1rem;
+        }
+
+        .vnd-table-stack td {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.35rem 0;
+            text-align: right;
+        }
+
+        .vnd-table-stack td::before {
+            content: attr(data-label);
+            @apply text-[11px] font-bold uppercase tracking-wider text-muted;
+            text-align: left;
+        }
+
+        .vnd-table-stack td[data-label='']::before,
+        .vnd-table-stack td:not([data-label])::before {
+            content: none;
+        }
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}

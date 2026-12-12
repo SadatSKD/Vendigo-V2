@@ -1,0 +1,139 @@
+# Vendigo — Project Setup (view it in the browser)
+
+How to run Vendigo on your own computer, open it at `localhost`, and look at the database in MySQL Workbench.
+For the full team setup see [README.md](README.md). **Dev-only credentials below — never reuse them on a real server.**
+
+---
+
+## 1. Open the project in the browser
+
+### One-time: make `php` and `composer` available in PowerShell
+
+PHP comes from XAMPP and Composer is installed per-user. Either run this at the start of each terminal session:
+
+```powershell
+$env:PATH = "C:\xampp\php;$env:USERPROFILE\.composer-bin;$env:PATH"
+```
+
+or add `C:\xampp\php` and `C:\Users\<you>\.composer-bin` to your Windows **PATH** permanently (Start → "Edit environment variables").
+
+### Start the app
+
+Make sure the **MySQL** service is running (it is a Windows service called `MySQL8`/`MySQL80`), then, in the project folder:
+
+```powershell
+cd "C:\Web Projects\Vendigo-V2"
+composer dev
+```
+
+`composer dev` starts the web server, the queue worker, the Reverb WebSocket server (port 8080) and Vite together. Later skeleton steps add the scheduler and the simulator to the same command. Live updates need the queue worker running, because broadcasts are queued.
+
+**Simplest alternative** (if you only want to look at pages; assets are already built):
+
+```powershell
+php artisan serve
+```
+
+Stop everything with **Ctrl + C**.
+
+### URLs
+
+| What | URL |
+|---|---|
+| App home | http://localhost:8000 |
+| Log in | http://localhost:8000/login |
+| Register (normal user) | http://localhost:8000/register |
+| Dashboard (after login) | http://localhost:8000/dashboard |
+| Design system / component showcase (log in first, local only) | http://localhost:8000/design |
+| Vending-machine simulator *(arrives in skeleton step S9)* | http://localhost:8001 |
+
+> If styles look broken, run `npm run build` once (or keep `npm run dev` running).
+
+---
+
+## 2. Initial admin login
+
+| | |
+|---|---|
+| **URL** | http://localhost:8000/login |
+| **Email** | `admin@vendigo.test` |
+| **Password** | `password` |
+
+This account is created by the database seeder. If it is ever missing or you changed it, restore it with:
+
+```powershell
+php artisan db:seed
+```
+
+Wipe everything and start from scratch (tables **and** data), then re-create the admin:
+
+```powershell
+php artisan migrate:fresh --seed
+```
+
+### Demo machines (29 Dhaka campuses)
+
+`php artisan db:seed` also loads 29 demo machines (public and private universities, colleges and high schools in Dhaka) from [`database/data/demo_machines.json`](database/data/demo_machines.json), so the map and every machine page have data from day one. They are split across two demo companies, with a mix of states (active, in the pool, reserved, suspended; normal, low stock, empty, offline).
+
+| Demo company login | Password |
+|---|---|
+| `pran@vendigo.test` | `password` |
+| `akij@vendigo.test` | `password` |
+
+Edit the JSON (coordinates are approximate) and re-run `php artisan db:seed --class=DemoMachinesSeeder`. It is safe to run repeatedly. Products, slots and sales for these machines come in skeleton step S10. Dev-only passwords: never reuse them in production.
+
+Notes:
+- This account has the `admin` role in the database. Role-based redirects (`/admin`) arrive in skeleton step S2, and the other demo logins (PRAN, Akij, operators, users — see `SKELETON.md` §16) in S10. Until S2 the admin still lands on the Breeze dashboard.
+- Change this password (Profile page) if the app is ever reachable from outside your computer.
+
+---
+
+## 3. MySQL Workbench connection
+
+Create (or edit) a connection with exactly these values — they match the connection screen you showed:
+
+| Setting | Value |
+|---|---|
+| Connection Name | `Vendigo-V2` |
+| Connection Method | Standard (TCP/IP) |
+| Hostname | `localhost` (or `127.0.0.1`) |
+| Port | `3306` |
+| Username | `root` |
+| Password | click **Store in Vault…** and enter your local MySQL root password — the same value as `DB_PASSWORD` in your local `.env` file |
+| Default Schema | `vendigo` *(optional; or leave blank)* |
+
+Click **Test Connection**, then **OK**, and open the connection.
+
+### Databases
+
+| Schema | Used for |
+|---|---|
+| `vendigo` | The real dev data you see in the app |
+| `vendigo_test` | Automated tests only (`php artisan test`). It is wiped on every run — never put data you care about here |
+
+### Looking around
+
+Double-click `vendigo` in the **Schemas** panel (left) → **Tables** → right-click a table → **Select Rows – Limit 1000**. You will see the Laravel tables (`sessions`, `cache`, `jobs`, `migrations`, …) and all the Vendigo tables (`users`, `replenishers`, `machines`, `machine_slots`, `products`, `sales`, `faults`, `audit_logs`, …). They are empty except `users` until the demo seeder arrives in skeleton step S10.
+
+Quick check that the admin exists:
+
+```sql
+SELECT id, name, email, email_verified_at FROM vendigo.users;
+```
+
+> The database password is deliberately **not** written in this file (it would end up in git). It lives only in your local `.env`.
+
+---
+
+## 4. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `php` / `composer` is not recognized | Run the PATH line in §1 |
+| Browser says "connection refused" on :8000 | The server is not running — start `php artisan serve` |
+| "SQLSTATE[HY000] [1045] Access denied" | Wrong `DB_USERNAME` / `DB_PASSWORD` in `.env` |
+| "SQLSTATE[HY000] [2002]" / can't connect | MySQL service is stopped: open **Services** → start `MySQL8`/`MySQL80` |
+| "Unknown database 'vendigo'" | Create it: `CREATE DATABASE vendigo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` (and the same for `vendigo_test`) |
+| Page is unstyled | `npm install` then `npm run build` |
+| Changed `.env` but nothing changed | `php artisan config:clear`, then restart the server |
+| Port 8000 already in use | `php artisan serve --port=8010` and open http://localhost:8010 |

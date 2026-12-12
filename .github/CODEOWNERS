@@ -1,0 +1,96 @@
+# Vendigo code ownership.  See SKELETON.md section 17 and PLAN.md section 2.
+#
+# TODO (skeleton owner): replace the placeholder handles below with the real GitHub usernames.
+#   @vendigo-skeleton = skeleton owner      @vendigo-m1 = Member 1 (Eeshan)     @vendigo-m2 = Member 2 (Syed Mehbub)
+#   @vendigo-m3       = Member 3 (Sadat)    @vendigo-m4 = Member 4 (Sadman)
+#
+# Last matching pattern wins, so shared/default rules come first.
+
+# Everything not listed below (shared base) -> skeleton owner reviews
+*                                   @vendigo-skeleton
+
+# ---- Member 1: machines, stock, faults, company/operators ----
+/app/Modules/Machines/              @vendigo-m1
+/app/Modules/Stock/                 @vendigo-m1
+/app/Modules/Faults/                @vendigo-m1
+/app/Modules/Company/               @vendigo-m1
+/routes/modules/machines.php        @vendigo-m1
+/routes/modules/stock.php           @vendigo-m1
+/routes/modules/faults.php          @vendigo-m1
+/routes/modules/company.php         @vendigo-m1
+/resources/views/modules/machines/  @vendigo-m1
+/resources/views/modules/stock/     @vendigo-m1
+/resources/views/modules/faults/    @vendigo-m1
+/resources/views/modules/company/   @vendigo-m1
+/tests/Feature/Machines/            @vendigo-m1
+/tests/Feature/Stock/               @vendigo-m1
+/tests/Feature/Faults/              @vendigo-m1
+/tests/Feature/Company/             @vendigo-m1
+
+# ---- Member 2: applications/payment, status, notifications, authority ----
+/app/Modules/Applications/          @vendigo-m2
+/app/Modules/Status/                @vendigo-m2
+/app/Modules/Notifications/         @vendigo-m2
+/app/Modules/Authority/             @vendigo-m2
+/routes/modules/applications.php    @vendigo-m2
+/routes/modules/status.php          @vendigo-m2
+/routes/modules/notifications.php   @vendigo-m2
+/routes/modules/authority.php       @vendigo-m2
+/resources/views/modules/applications/  @vendigo-m2
+/resources/views/modules/status/        @vendigo-m2
+/resources/views/modules/notifications/ @vendigo-m2
+/resources/views/modules/authority/     @vendigo-m2
+/tests/Feature/Applications/        @vendigo-m2
+/tests/Feature/Status/              @vendigo-m2
+/tests/Feature/Notifications/       @vendigo-m2
+/tests/Feature/Authority/           @vendigo-m2
+
+# ---- Member 3: finder, restock, sales, analytics ----
+/app/Modules/Finder/                @vendigo-m3
+/app/Modules/Restock/               @vendigo-m3
+/app/Modules/Sales/                 @vendigo-m3
+/app/Modules/Analytics/             @vendigo-m3
+/routes/modules/finder.php          @vendigo-m3
+/routes/modules/restock.php         @vendigo-m3
+/routes/modules/sales.php           @vendigo-m3
+/routes/modules/analytics.php       @vendigo-m3
+/resources/views/modules/finder/    @vendigo-m3
+/resources/views/modules/restock/   @vendigo-m3
+/resources/views/modules/sales/     @vendigo-m3
+/resources/views/modules/analytics/ @vendigo-m3
+/tests/Feature/Finder/              @vendigo-m3
+/tests/Feature/Restock/             @vendigo-m3
+/tests/Feature/Sales/               @vendigo-m3
+/tests/Feature/Analytics/           @vendigo-m3
+
+# ---- Member 4: catalog, replenishment history, audit, settings/export, simulator UI ----
+/app/Modules/Catalog/               @vendigo-m4
+/app/Modules/Replenishments/        @vendigo-m4
+/app/Modules/Audit/                 @vendigo-m4
+/app/Modules/Settings/              @vendigo-m4
+/routes/modules/catalog.php         @vendigo-m4
+/routes/modules/replenishments.php  @vendigo-m4
+/routes/modules/audit.php           @vendigo-m4
+/routes/modules/settings.php        @vendigo-m4
+/resources/views/modules/catalog/        @vendigo-m4
+/resources/views/modules/replenishments/ @vendigo-m4
+/resources/views/modules/audit/          @vendigo-m4
+/resources/views/modules/settings/       @vendigo-m4
+/tests/Feature/Catalog/             @vendigo-m4
+/tests/Feature/Replenishments/      @vendigo-m4
+/tests/Feature/Audit/               @vendigo-m4
+/tests/Feature/Settings/            @vendigo-m4
+/simulator/public/styles.css        @vendigo-m4
+/simulator/public/app.js            @vendigo-m4
+
+# ---- Shared contracts: the skeleton owner must review ANY change here ----
+/database/migrations/               @vendigo-skeleton
+/app/Models/                        @vendigo-skeleton
+/app/Enums/                         @vendigo-skeleton
+/app/Services/                      @vendigo-skeleton
+/app/Events/                        @vendigo-skeleton
+/config/                            @vendigo-skeleton
+/resources/views/components/        @vendigo-skeleton
+/resources/views/layouts/           @vendigo-skeleton
+/routes/web.php                     @vendigo-skeleton
+/routes/channels.php                @vendigo-skeleton

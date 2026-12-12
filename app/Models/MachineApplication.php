@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ApplicationStatus;
+use Database\Factories\MachineApplicationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+
+/** One application = one requested machine (unique per applicant + machine). */
+class MachineApplication extends Model
+{
+    /** @use HasFactory<MachineApplicationFactory> */
+    use HasFactory;
+
+    protected $guarded = ['id'];
+
+    protected $attributes = ['status' => 'submitted'];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => ApplicationStatus::class,
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    public function applicant(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'applicant_user_id');
+    }
+
+    public function machine(): BelongsTo
+    {
+        return $this->belongsTo(Machine::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function allocation(): HasOne
+    {
+        return $this->hasOne(MachineAllocation::class, 'application_id');
+    }
+
+    public function payments(): MorphMany
+    {
+        return $this->morphMany(Payment::class, 'payable');
+    }
+}
