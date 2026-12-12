@@ -80,7 +80,9 @@ php artisan migrate:fresh --seed
 | `pran@vendigo.test` | `password` |
 | `akij@vendigo.test` | `password` |
 
-Edit the JSON (coordinates are approximate) and re-run `php artisan db:seed --class=DemoMachinesSeeder`. It is safe to run repeatedly. Products, slots and sales for these machines come in skeleton step S10. Dev-only passwords: never reuse them in production.
+Stock and sales come from [`database/data/demo_inventory.json`](database/data/demo_inventory.json): 12 products (6 per company), 8 slots per machine, stock levels chosen so the map shows normal, low-stock and empty machines, and about 11,000 generated sales over the last 30 days (same numbers for everyone). Click a pin on the map to see stock per slot and units sold (admins and the owning company only).
+
+Edit either JSON (coordinates are approximate) and re-run `php artisan db:seed --class=DemoMachinesSeeder`. It is safe to run repeatedly. Dev-only passwords: never reuse them in production.
 
 Notes:
 - This account has the `admin` role in the database. Role-based redirects (`/admin`) arrive in skeleton step S2, and the other demo logins (PRAN, Akij, operators, users — see `SKELETON.md` §16) in S10. Until S2 the admin still lands on the Breeze dashboard.

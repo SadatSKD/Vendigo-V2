@@ -266,8 +266,13 @@ test('operator ids are firstname plus four digits and unique', function () {
         ->and($gen->generate('  Ánna-Marie Lee'))->toMatch('/^[a-z]+\d{4}$/')
         ->and($gen->generate('1234'))->toMatch('/^operator\d{4}$/');
 
-    $codes = collect(range(1, 30))->map(fn () => $gen->generate('Sam'));
-    $codes->each(fn ($c) => User::factory()->create(['user_code' => $c]));
+    // Each code is saved before the next is generated, as real invitations are (generate() does not reserve a code).
+    $codes = collect(range(1, 30))->map(function () use ($gen) {
+        $code = $gen->generate('Sam');
+        User::factory()->create(['user_code' => $code]);
+
+        return $code;
+    });
     expect($codes->unique()->count())->toBe(30);
 });
 

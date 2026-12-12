@@ -15,6 +15,7 @@
         endpoint: @js(route('api.public.machines')),
         simulatorUrl: @js(rtrim(config('vendigo.simulator.url'), '/')),
         iconUrl: @js(asset('images/vending-machine.png')),
+        summaryUrl: @js(auth()->check() ? route('map.machine', ['code' => '__CODE__']) : null),
         showStatus: @js((bool) $showStatus),
      })">
     <button type="button" @click="toggleFull()" x-show="state === 'ready'" x-cloak

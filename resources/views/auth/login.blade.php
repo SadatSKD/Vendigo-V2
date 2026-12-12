@@ -41,7 +41,7 @@
 
         <div class="mt-8 border-t border-line pt-6 text-sm text-muted">
             <p x-show="tab === 'user'">New here? <a href="{{ route('register') }}" class="font-bold text-brand hover:underline">Create an account</a> to find machines and apply for one.</p>
-            <p x-show="tab === 'replenisher'" x-cloak>Companies are added by Vendigo after review. <a href="{{ route('register') }}" class="font-bold text-brand hover:underline">Create an account</a> first, then apply from your dashboard.</p>
+            <p x-show="tab === 'replenisher'" x-cloak>New company? <a href="{{ route('register', ['type' => 'replenisher']) }}" class="font-bold text-brand hover:underline">Register as a replenisher</a>. Vendigo approves each company before it can sign in.</p>
             <p x-show="tab === 'operator'" x-cloak>Operators can't sign up. Your company sends your ID by email, then you set your own password.</p>
         </div>
     </div>
