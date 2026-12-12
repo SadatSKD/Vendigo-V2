@@ -25,7 +25,7 @@ php artisan key:generate
 ```
 
 1. Create two empty MySQL databases: **`vendigo`** and **`vendigo_test`** (utf8mb4).
-2. Edit `.env`: set `DB_USERNAME` / `DB_PASSWORD` for your MySQL, and `MAPS_KEY` (your own Google Maps key, restricted to `http://localhost:8000/*`, with the **Maps JavaScript API** and the **Directions API** enabled; without Directions the machine page cannot draw a route). Leave the `*_DRIVER=fake` lines as they are until you build that integration.
+2. Edit `.env`: set `DB_USERNAME` / `DB_PASSWORD` for your MySQL, and `MAPS_KEY` (your own Google Maps key, restricted to `http://localhost:8000/*`, with the **Maps JavaScript API** and the **Routes API** enabled; without Routes the machine page cannot draw a route). Leave the `*_DRIVER=fake` lines as they are until you build that integration.
 3. Create the tables:
 
 ```powershell

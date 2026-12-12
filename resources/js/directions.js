@@ -1,11 +1,9 @@
 /*
 | Machine details page: a map with the machine pin and a route from the visitor's location.
-| Uses Google's JS DirectionsService in the browser (the key must allow the Directions API). If directions are not
+| Uses the Google Routes library (Route.computeRoutes) in the browser: the key must allow the Routes API. If directions are not
 | available or location is denied, the page still shows the pin and a "Navigate in Google Maps" link.
 */
 import { DARK_STYLE, loadGoogleMaps, loadIconImage, machineIcon, pinColor } from './map';
-
-const plain = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 
 export function registerDirections(Alpine) {
     Alpine.data('machineRoute', (config) => ({
@@ -14,10 +12,10 @@ export function registerDirections(Alpine) {
         route: null,
         message: '',
         locating: false,
+        full: false,
         map: null,
         origin: null,
-        service: null,
-        renderer: null,
+        lines: [],
 
         async init() {
             if (!config.key) {
@@ -33,17 +31,22 @@ export function registerDirections(Alpine) {
                     center: pos, zoom: 16, styles: DARK_STYLE, disableDefaultUI: true, zoomControl: true, backgroundColor: '#111413',
                 });
                 new maps.Marker({ map: this.map, position: pos, title: config.machine.name, icon: machineIcon(maps, pinColor(config.machine)) });
-                this.service = new maps.DirectionsService();
-                this.renderer = new maps.DirectionsRenderer({
-                    map: this.map,
-                    suppressMarkers: true,
-                    polylineOptions: { strokeColor: '#b8f400', strokeWeight: 5, strokeOpacity: 0.9 },
-                });
                 this.state = 'ready';
             } catch (e) {
                 console.error(e);
                 this.state = 'error';
             }
+        },
+
+        toggleFull() {
+            this.full = !this.full;
+            document.documentElement.classList.toggle("overflow-hidden", this.full);
+            this.$nextTick(() => {
+                if (!this.map) return;
+                const center = this.map.getCenter();
+                window.google.maps.event.trigger(this.map, "resize");
+                this.map.setCenter(center);
+            });
         },
 
         locate() {
@@ -72,35 +75,44 @@ export function registerDirections(Alpine) {
             if (this.origin) this.plan();
         },
 
-        plan() {
-            if (this.state !== 'ready' || !this.origin) return;
-            const g = window.google.maps;
+        async plan() {
+            if (this.state !== "ready" || !this.origin) return;
 
-            this.service.route(
-                {
+            try {
+                const { Route } = await window.google.maps.importLibrary("routes");
+                const { routes } = await Route.computeRoutes({
                     origin: this.origin,
                     destination: { lat: config.machine.lat, lng: config.machine.lng },
-                    travelMode: g.TravelMode[this.mode],
-                },
-                (result, status) => {
-                    if (status !== 'OK') {
-                        this.route = null;
-                        if (status === "REQUEST_DENIED") console.warn("Directions API is not enabled for this Maps key. Enable it in Google Cloud (APIs & Services > Library > Directions API) and add it to the key restrictions. See project_setup.md.");
-                        this.message = status === 'ZERO_RESULTS'
-                            ? 'No route found for this travel mode. Try the other one.'
-                            : 'Directions are not available right now. Use "Navigate in Google Maps" instead.';
-                        return;
-                    }
-                    this.message = '';
-                    this.renderer.setDirections(result);
-                    const leg = result.routes[0].legs[0];
-                    this.route = {
-                        distance: leg.distance.text,
-                        duration: leg.duration.text,
-                        steps: leg.steps.map((s) => ({ text: plain(s.instructions), distance: s.distance?.text ?? '' })),
-                    };
-                },
-            );
+                    travelMode: this.mode,
+                    fields: ["path", "legs", "localizedValues", "viewport"],
+                });
+
+                if (!routes.length) {
+                    this.route = null;
+                    this.message = "No route found for this travel mode. Try the other one.";
+                    return;
+                }
+
+                const r = routes[0];
+                this.lines.forEach((l) => l.setMap(null));
+                this.lines = r.createPolylines({ polylineOptions: { strokeColor: "#b8f400", strokeWeight: 5, strokeOpacity: 0.9 } });
+                this.lines.forEach((l) => l.setMap(this.map));
+                if (r.viewport) this.map.fitBounds(r.viewport, 40);
+
+                this.message = "";
+                this.route = {
+                    distance: r.localizedValues?.distance?.text ?? r.localizedValues?.distance ?? "",
+                    duration: r.localizedValues?.duration?.text ?? r.localizedValues?.duration ?? "",
+                    steps: (r.legs?.[0]?.steps ?? []).map((s) => ({
+                        text: s.instructions ?? s.navigationInstruction?.instructions ?? "",
+                        distance: s.localizedValues?.distance?.text ?? s.localizedValues?.distance ?? "",
+                    })).filter((s) => s.text),
+                };
+            } catch (e) {
+                console.warn("Routes failed. Enable the Routes API for this Maps key (see project_setup.md).", e);
+                this.route = null;
+                this.message = "Directions are not available right now. Use \"Navigate in Google Maps\" instead.";
+            }
         },
     }));
 }

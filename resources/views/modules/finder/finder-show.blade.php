@@ -26,8 +26,28 @@
                     </div>
                 </x-slot:actions>
 
-                <div class="relative h-80 overflow-hidden rounded-xl border border-line bg-canvas sm:h-96">
+                <div class="overflow-hidden border border-line bg-canvas"
+                     :class="full ? 'fixed inset-0 z-[100] rounded-none' : 'relative h-80 rounded-xl sm:h-96'"
+                     @keydown.escape.window="full && toggleFull()">
+                    <button type="button" @click="toggleFull()" x-show="state === 'ready'" x-cloak
+                            class="absolute right-3 top-3 z-10 inline-flex items-center gap-2 rounded-xl border border-line bg-canvas/90 px-3 py-2 text-xs font-bold uppercase tracking-wide text-fg backdrop-blur transition hover:border-brand hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                            :aria-label="full ? 'Exit full window' : 'Show map full window'">
+                        <svg x-show="!full" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                        <svg x-show="full" x-cloak class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+                        <span x-text="full ? 'Exit' : 'Full window'"></span>
+                    </button>
                     <div x-ref="canvas" class="absolute inset-0"></div>
+
+                    {{-- Controls inside the full-window map, so a route can be planned without leaving it --}}
+                    <div x-show="full" x-cloak class="absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-2xl border border-line bg-canvas/90 p-3 backdrop-blur">
+                        <div class="inline-flex rounded-xl border border-line bg-surface p-0.5 text-xs font-bold uppercase">
+                            <button type="button" @click="setMode('WALKING')" :class="mode === 'WALKING' ? 'bg-brand text-brand-ink' : 'text-muted'" class="rounded-lg px-3 py-1.5">Walk</button>
+                            <button type="button" @click="setMode('DRIVING')" :class="mode === 'DRIVING' ? 'bg-brand text-brand-ink' : 'text-muted'" class="rounded-lg px-3 py-1.5">Drive</button>
+                        </div>
+                        <template x-if="route"><p class="text-sm font-bold"><span x-text="route.duration"></span> <span class="text-muted">·</span> <span x-text="route.distance"></span></p></template>
+                        <button type="button" x-show="!route" @click="locate()" class="rounded-xl bg-brand px-3 py-2 text-xs font-extrabold uppercase text-brand-ink" x-text="locating ? 'Finding you…' : 'Show route from my location'"></button>
+                        <p x-show="message" class="w-full text-xs text-warn" x-text="message"></p>
+                    </div>
                     <p x-show="state === 'loading'" class="absolute inset-0 grid place-items-center text-sm text-muted">Loading map…</p>
                     <p x-show="state === 'nokey' || state === 'error'" x-cloak class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">The map could not load. You can still open the machine in Google Maps below.</p>
                 </div>
@@ -40,6 +60,7 @@
                     <div class="ml-auto flex flex-wrap gap-2">
                         <x-ui.button type="button" variant="ghost" size="sm" x-on:click="locate()" x-show="!route" x-text="locating ? 'Finding you…' : 'Show route from my location'">Show route from my location</x-ui.button>
                         <x-ui.button size="sm" iconRight="chevron-right" target="_blank" rel="noopener"
+                            href="https://www.google.com/maps/dir/?api=1&destination={{ $machine->lat }},{{ $machine->lng }}&travelmode=walking"
                             x-bind:href="'https://www.google.com/maps/dir/?api=1&destination={{ $machine->lat }},{{ $machine->lng }}&travelmode=' + mode.toLowerCase()">Navigate in Google Maps</x-ui.button>
                     </div>
                 </div>
