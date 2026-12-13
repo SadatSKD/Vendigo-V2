@@ -7,6 +7,7 @@ use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
 use App\Models\Replenisher;
+use App\Models\Sale;
 use Illuminate\Support\Facades\Event;
 
 function apiMachine(int $qty = 5, ?string $state = 'active'): array
@@ -118,4 +119,29 @@ test('machines are limited to 60 requests a minute', function () {
         $this->getJson('/api/v1/machines/VND-8001', SIM)->assertOk();
     }
     $this->getJson('/api/v1/machines/VND-8001', SIM)->assertStatus(429);
+});
+
+test('a cart buys several slots in one purchase', function () {
+    [$machine, $a1, $product] = apiMachine(5);
+    $b1 = MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'B1', 'product_id' => $product->id, 'capacity' => 10, 'current_qty' => 4]);
+
+    $response = $this->postJson('/api/v1/machines/VND-8001/purchase', ['items' => [['slot_code' => 'A1', 'quantity' => 2], ['slot_code' => 'B1']]], SIM)->assertCreated();
+
+    expect((float) $response->json('data.total'))->toBe(75.0)->and($response->json('data.items'))->toHaveCount(2);
+    expect($a1->refresh()->current_qty)->toBe(3)->and($b1->refresh()->current_qty)->toBe(3)->and(Sale::withoutTenancy()->count())->toBe(2);
+});
+
+test('a cart with one sold-out slot changes nothing at all', function () {
+    [$machine, $a1, $product] = apiMachine(5);
+    $b1 = MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'B1', 'product_id' => $product->id, 'capacity' => 10, 'current_qty' => 0]);
+
+    $this->postJson('/api/v1/machines/VND-8001/purchase', ['items' => [['slot_code' => 'A1'], ['slot_code' => 'B1']]], SIM)->assertStatus(409);
+
+    expect($a1->refresh()->current_qty)->toBe(5)->and(Sale::withoutTenancy()->count())->toBe(0);
+});
+
+test('the same slot twice in a cart is refused', function () {
+    apiMachine(5);
+
+    $this->postJson('/api/v1/machines/VND-8001/purchase', ['items' => [['slot_code' => 'A1'], ['slot_code' => 'A1']]], SIM)->assertStatus(422);
 });

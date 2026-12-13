@@ -1,7 +1,7 @@
 {{-- M3-3 Sales · Member 3 · Sadat. Read-only list built by the skeleton; add the CSV import link and per-machine drill-down. --}}
 <x-app-layout title="Sales" :crumbs="['Sales']">
     <x-ui.page-header eyebrow="M3-3" title="Sales" subtitle="Everything your machines have sold.">
-        <x-ui.button :href="route('company.sales.import')" variant="secondary" icon="upload">Import CSV</x-ui.button>
+        <x-ui.button :href="route('company.sales.import')" variant="secondary" icon="upload">Add sales / import CSV</x-ui.button>
     </x-ui.page-header>
 
     <div class="mb-6 grid gap-4 sm:grid-cols-3">

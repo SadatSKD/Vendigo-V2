@@ -4,6 +4,7 @@ namespace App\Modules\Restock\Http\Controllers;
 
 use App\Enums\NoticeStatus;
 use App\Enums\TaskStatus;
+use App\Events\TaskUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Machine;
 use App\Models\RestockNotice;
@@ -57,6 +58,7 @@ class TaskManagementController extends Controller
             ->orderByRaw("case when status in ('pending','in_progress') then 0 else 1 end")->latest('id')->paginate(20)->withQueryString();
         $machines = $user->isOperator() ? collect() : Machine::active()->whereNotNull('replenisher_id')->orderBy('code')->get();
         $notices = $user->isOperator() ? collect() : RestockNotice::with('machine')->where('status', '!=', 'closed')->latest()->limit(30)->get();
+
         return view('modules.restock.management-index', compact('tasks', 'machines', 'notices') + ['area' => $this->area($request)]);
     }
 
@@ -65,6 +67,7 @@ class TaskManagementController extends Controller
         $this->viewTask($request->user(), $task);
         $task->load(['machine', 'items.slot', 'items.product', 'operator']);
         $operators = $request->user()->isOperator() ? collect() : User::where('role', 'operator')->where('status', 'active')->where('replenisher_id', $task->replenisher_id)->orderBy('name')->get();
+
         return view('modules.restock.management-show', compact('task', 'operators') + ['area' => $this->area($request)]);
     }
 
@@ -72,6 +75,7 @@ class TaskManagementController extends Controller
     {
         $this->manager($request->user());
         $count = $generator->scan();
+
         return back()->with('status', 'Created '.$count.' new restock task(s).');
     }
 
@@ -85,6 +89,7 @@ class TaskManagementController extends Controller
         if (! $task) {
             return back()->withErrors(['machine_code' => 'No eligible unplanned slots on this machine.']);
         }
+
         return redirect()->route($this->area($request).'.restock.show', $task)->with('status', 'Restock task created.');
     }
 
@@ -95,6 +100,7 @@ class TaskManagementController extends Controller
             $locked = RestockTask::whereKey($task->id)->lockForUpdate()->firstOrFail();
             $this->viewTask($actor, $locked);
             abort_unless($machine->replenisher_id === $locked->replenisher_id, 409, 'Machine ownership changed.');
+
             return $action($locked, $machine);
         });
     }
@@ -130,6 +136,7 @@ class TaskManagementController extends Controller
             }
             $audit->log('restock.edited', $task);
         });
+
         return back()->with('status', 'Suggested quantities updated.');
     }
 
@@ -148,12 +155,13 @@ class TaskManagementController extends Controller
             $audit->log('restock.assigned', $task, ['operator_id' => $operator->id]);
             $notifications->send($operator, 'restock.assigned', ['title' => 'Restock task assigned', 'body' => $machine->code, 'url' => route('operator.tasks.show', $task)]);
         });
+
         return back()->with('status', 'Task assigned successfully.');
     }
 
     public function start(Request $request, RestockTask $task, AuditLogger $audit)
     {
-        $this->locked($task, $request->user(), function ($task, $machine) use ($request, $audit) {
+        $this->locked($task, $request->user(), function ($task, $machine) use ($audit) {
             $this->pending($task);
             $this->activeMachine($machine);
             if (! $task->operator_id) {
@@ -162,6 +170,7 @@ class TaskManagementController extends Controller
             $task->update(['status' => TaskStatus::InProgress, 'started_at' => now()]);
             $audit->log('restock.started', $task);
         });
+
         return back()->with('status', 'Restocking started.');
     }
 
@@ -179,6 +188,7 @@ class TaskManagementController extends Controller
             $audit->log('restock.cancelled', $task);
             $status->refresh($machine);
         });
+
         return back()->with('status', 'Task cancelled.');
     }
 
@@ -206,7 +216,13 @@ class TaskManagementController extends Controller
             // Existing recorder writes replenishment history and changes stock through StockService.
             $recorder->record($task, $payload, $request->user());
             $status->refresh($machine->refresh());
+            $owner = $machine->replenisher?->owner;
+            if ($owner) {
+                app(NotificationService::class)->send($owner, 'restock.completed', ['title' => $machine->code.' restocked', 'body' => $request->user()->name.' finished the restock.', 'url' => route('company.restock.show', $task)]);
+            }
+            event(new TaskUpdated($task->refresh()));
         });
+
         return back()->with('status', 'Task completed and stock updated.');
     }
 }

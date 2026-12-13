@@ -14,7 +14,7 @@
             <x-slot:head><tr><th>Company</th><th>Owner</th><th>Status</th><th class="text-right">Machines</th><th class="text-right">Operators</th><th class="text-right">Sales, 30 days</th><th>Joined</th><th>Decision</th></tr></x-slot:head>
             @foreach ($companies as $c)
                 <tr>
-                    <td data-label="Company"><b>{{ $c->company_name }}</b><p class="text-xs text-subtle">{{ $c->brand }} · TL {{ $c->trade_license_no }}</p></td>
+                    <td data-label="Company"><span class="flex items-center gap-3"><x-ui.product-image :src="$c->logo_url" :alt="$c->brand" size="10" /><span><b>{{ $c->company_name }}</b><p class="text-xs text-subtle">{{ $c->brand }} · TL {{ $c->trade_license_no }}</p></span></span></td>
                     <td data-label="Owner">{{ $c->owner?->name }}<p class="text-xs text-subtle">{{ $c->owner?->email }}</p></td>
                     <td data-label="Status"><x-ui.badge :status="$c->status" dot /></td>
                     <td data-label="Machines" class="text-right">{{ $c->machines_count }}</td>

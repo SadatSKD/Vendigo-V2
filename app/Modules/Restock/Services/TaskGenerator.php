@@ -16,9 +16,20 @@ use Illuminate\Support\Facades\DB;
 
 class TaskGenerator
 {
-    public function __construct(private RestockSuggester $suggester, private SettingsService $settings, private AuditLogger $audit, private MachineStatusService $status) {}
+    public function __construct(private RestockSuggester $suggester, private SettingsService $settings, private AuditLogger $audit, private MachineStatusService $status, private RestockDispatcher $dispatcher) {}
 
     public function generate(Machine $machine, bool $automatic = true): ?RestockTask
+    {
+        $task = $this->create($machine, $automatic);
+        // After the transaction has committed, tell the operator (real time) or the company (needs an operator).
+        if ($task) {
+            $this->dispatcher->handOff($task);
+        }
+
+        return $task;
+    }
+
+    private function create(Machine $machine, bool $automatic): ?RestockTask
     {
         return DB::transaction(function () use ($machine, $automatic) {
             $machine = Machine::query()->whereKey($machine->id)->lockForUpdate()->firstOrFail();
@@ -49,6 +60,7 @@ class TaskGenerator
             $notice->update(['status' => NoticeStatus::Acknowledged]);
             $this->audit->log('restock.created', $task, ['source' => $task->source->value]);
             $this->status->refresh($machine);
+
             return $task;
         });
     }
@@ -63,6 +75,7 @@ class TaskGenerator
                 }
             }
         });
+
         return $count;
     }
 }

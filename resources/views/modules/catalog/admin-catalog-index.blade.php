@@ -15,7 +15,7 @@
             <x-slot:head><tr><th>Product</th><th>Company</th><th>Category</th><th>SKU</th><th class="text-right">Price</th><th class="text-right">Sold, 30 days</th><th>Status</th></tr></x-slot:head>
             @foreach ($products as $p)
                 <tr>
-                    <td data-label="Product"><b>{{ $p->name }}</b></td>
+                    <td data-label="Product"><span class="flex items-center gap-3"><x-ui.product-image :src="$p->image_url" :alt="$p->name" size="10" /><b>{{ $p->name }}</b></span></td>
                     <td data-label="Company">{{ $p->replenisher?->brand ?: $p->replenisher?->company_name }}</td>
                     <td data-label="Category">{{ $p->category ?? '—' }}</td>
                     <td data-label="SKU" class="text-sm text-muted">{{ $p->sku }}</td>

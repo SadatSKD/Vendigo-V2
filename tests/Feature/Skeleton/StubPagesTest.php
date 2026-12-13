@@ -32,7 +32,6 @@ test('every stub page opens for its own role', function (string $route, string $
     ['account.applications.index', 'account'],
     ['account.applications.create', 'account'],
     ['notifications.index', 'auth'],
-    ['finder.index', 'public'],
 ]);
 
 test('every role area keeps guests out', function (string $route, string $area) {
