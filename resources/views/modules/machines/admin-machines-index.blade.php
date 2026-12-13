@@ -1,7 +1,7 @@
 {{-- M1-1 Machine inventory · Member 1 · Eeshan. The list is built; add/edit/allocate come next (see the admin-machines-create stub). --}}
 <x-app-layout title="Machines" :crumbs="['Machines']">
     <x-ui.page-header eyebrow="M1-1" title="Machines" subtitle="Every machine Vendigo owns, who operates it, and how it is doing.">
-        <x-ui.button :href="route('admin.machines.create')" icon="plus">Add machine</x-ui.button>
+        <x-ui.button :href="route('admin.machines.create')" icon="plus">Add machine</x-ui.button><x-ui.button :href="route('admin.stock.index')" variant="secondary">Stock management</x-ui.button>
     </x-ui.page-header>
 
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
