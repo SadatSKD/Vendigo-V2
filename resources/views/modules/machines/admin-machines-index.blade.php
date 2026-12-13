@@ -1,6 +1,9 @@
-{{-- M1-1 Machine inventory · Member 1 · Eeshan. The list is built; add/edit/allocate come next (see the admin-machines-create stub). --}}
+{{-- M1-1 Machine inventory · Member 1 · Eeshan. List with filters; each machine opens its page (edit, allocate, token, retire). --}}
 <x-app-layout title="Machines" :crumbs="['Machines']">
     <x-ui.page-header eyebrow="M1-1" title="Machines" subtitle="Every machine Vendigo owns, who operates it, and how it is doing.">
+        <form method="POST" action="{{ route('admin.machines.offline-check') }}">@csrf
+            <x-ui.button type="submit" variant="secondary" icon="refresh">Run offline check</x-ui.button>
+        </form>
         <x-ui.button :href="route('admin.machines.create')" icon="plus">Add machine</x-ui.button>
     </x-ui.page-header>
 
@@ -8,7 +11,7 @@
         <x-ui.stat-tile label="Machines" :value="$totals['all']" icon="machine" />
         <x-ui.stat-tile label="Active" :value="$totals['active']" icon="activity" />
         <x-ui.stat-tile label="In Vendigo pool" :value="$totals['pool']" icon="pin" tone="info" />
-        <x-ui.stat-tile label="Need attention" :value="$totals['attention']" icon="alert" tone="warn" />
+        <x-ui.stat-tile label="Need attention" :value="$totals['attention']" icon="alert" tone="warn" :hint="$totals['offline'].' offline'" />
     </div>
 
     <x-ui.filter-bar>
@@ -37,11 +40,7 @@
                 @php($fill = $m->stock_capacity ? round($m->stock_qty / $m->stock_capacity * 100) : null)
                 <tr>
                     <td data-label="Machine">
-                        @if ($m->lifecycle !== \App\Enums\MachineLifecycle::Retired)
-                            <a href="{{ route('finder.show', $m->code) }}" class="font-bold hover:text-brand">{{ $m->name }}</a>
-                        @else
-                            <span class="font-bold">{{ $m->name }}</span>
-                        @endif
+                        <a href="{{ route('admin.machines.show', $m) }}" class="font-bold hover:text-brand">{{ $m->name }}</a>
                         <p class="text-xs text-subtle">{{ $m->code }}@if ($m->model) · {{ $m->model }}@endif</p>
                     </td>
                     <td data-label="Location" class="max-w-xs text-sm text-muted">{{ $m->address }}</td>
