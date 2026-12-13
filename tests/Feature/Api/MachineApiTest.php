@@ -104,11 +104,11 @@ test('heartbeat touches last_reported_at', function () {
     expect($machine->refresh()->last_reported_at->isToday())->toBeTrue();
 });
 
-test('the stock report is token-only and still a stub', function () {
+test('the stock report is token-only and validates an empty report', function () {
     [$machine] = apiMachine();
 
     $this->postJson('/api/v1/machines/VND-8001/stock', ['slots' => []], SIM)->assertUnauthorized();
-    $this->postJson('/api/v1/machines/VND-8001/stock', ['slots' => []], ['X-Machine-Token' => $machine->issueApiToken()])->assertStatus(501);
+    $this->postJson('/api/v1/machines/VND-8001/stock', ['slots' => []], ['X-Machine-Token' => $machine->issueApiToken()])->assertUnprocessable();
 });
 
 test('machines are limited to 60 requests a minute', function () {
