@@ -45,6 +45,11 @@ composer dev
 
 App: http://localhost:8000 · Simulator: http://localhost:8001 · Admin login `admin@vendigo.test` / `password` (more logins in [docs/project_setup.md](docs/project_setup.md)).
 
+## Feature notes
+
+- **Machine management (Member 1):** `/admin/machines` → *Add machine* (location picked on Google Maps; needs `MAPS_KEY`, and the **Geocoding API** on the same key for address search, otherwise click the map or type the coordinates). A machine's page allocates it to a company (fee waived = active at once), shows a new API token once, and retires / returns it to the pool.
+- **Offline detection (Member 1):** `machines:detect-offline` runs every minute: an active machine silent for more than N hours ("Offline after" setting: company, then platform) turns Offline once, the owner and operators are notified, pins and pages update live, and it comes back online when it reports again. Demo: *Run offline check* on `/admin/machines`, or `php artisan machines:detect-offline --now="+2 days"`.
+
 ## Everyday commands
 
 | Task | Command |

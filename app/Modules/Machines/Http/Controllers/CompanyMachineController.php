@@ -8,7 +8,7 @@ use App\Models\Machine;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
-/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. List built; add machine detail edits and allocation requests. */
+/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. "My machines": a company sees only the machines allocated to it. Details are edited by Vendigo (admin). */
 class CompanyMachineController extends Controller
 {
     public function index(Request $request): View

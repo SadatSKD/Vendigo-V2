@@ -1,0 +1,1696 @@
+diff --git a/README.md b/README.md
+index e3bf46e..ed92f4a 100644
+--- a/README.md
++++ b/README.md
+@@ -45,6 +45,11 @@ ## Setup (≈10 minutes)
+ 
+ App: http://localhost:8000 · Simulator: http://localhost:8001 · Admin login `admin@vendigo.test` / `password` (more logins in [docs/project_setup.md](docs/project_setup.md)).
+ 
++## Feature notes
++
++- **Machine management (Member 1):** `/admin/machines` → *Add machine* (location picked on Google Maps; needs `MAPS_KEY`, and the **Geocoding API** on the same key for address search, otherwise click the map or type the coordinates). A machine's page allocates it to a company (fee waived = active at once), shows a new API token once, and retires / returns it to the pool.
++- **Offline detection (Member 1):** `machines:detect-offline` runs every minute: an active machine silent for more than N hours ("Offline after" setting: company, then platform) turns Offline once, the owner and operators are notified, pins and pages update live, and it comes back online when it reports again. Demo: *Run offline check* on `/admin/machines`, or `php artisan machines:detect-offline --now="+2 days"`.
++
+ ## Everyday commands
+ 
+ | Task | Command |
+diff --git a/app/Console/Commands/DetectOfflineMachines.php b/app/Console/Commands/DetectOfflineMachines.php
+index fb971c4..7974ec0 100644
+--- a/app/Console/Commands/DetectOfflineMachines.php
++++ b/app/Console/Commands/DetectOfflineMachines.php
+@@ -2,24 +2,40 @@
+ 
+ namespace App\Console\Commands;
+ 
++use App\Modules\Machines\Actions\OfflineDetector;
+ use Illuminate\Console\Command;
+-use Illuminate\Support\Facades\Log;
++use Illuminate\Support\Carbon;
+ 
+ /**
+- * M2-2 Machine status monitoring · owner: Member 2 · Mehbub. Runs every minute.
+- * Skeleton stub: it is already on the schedule (routes/console.php) and only logs that it is not built yet.
+- * Replace handle() with the real work. Keep the signature and the schedule entry unless you agree a change.
++ * Offline detection · built by Member 1 · Eeshan (assignment Module 2; repo plan listed it under M2-2 · Mehbub).
++ * Runs every minute (routes/console.php). The work is in App\Modules\Machines\Actions\OfflineDetector.
++ *
++ *   php artisan machines:detect-offline
++ *   php artisan machines:detect-offline --now="2026-12-15 10:00"   time travel for demos and tests
+  */
+ class DetectOfflineMachines extends Command
+ {
+-    protected $signature = 'machines:detect-offline';
++    protected $signature = 'machines:detect-offline {--now= : Pretend the current time is this (demo / testing)}';
+ 
+     protected $description = 'Mark machines offline when they stop reporting, and notify once';
+ 
+-    public function handle(): int
++    public function handle(OfflineDetector $detector): int
+     {
+-        Log::info('machines:detect-offline: not implemented yet');
+-        $this->comment('machines:detect-offline is not built yet (owner in the class comment).');
++        if ($now = $this->option('now')) {
++            Carbon::setTestNow(Carbon::parse($now));
++        }
++
++        try {
++            ['offline' => $offline, 'recovered' => $recovered] = $detector->run();
++        } finally {
++            if ($now) {
++                Carbon::setTestNow();
++            }
++        }
++
++        $this->info("{$offline->count()} machine(s) went offline, {$recovered->count()} came back online.");
++        $offline->each(fn ($m) => $this->line("  offline  {$m->code}  last report {$m->last_reported_at->diffForHumans()}"));
++        $recovered->each(fn ($m) => $this->line("  online   {$m->code}"));
+ 
+         return self::SUCCESS;
+     }
+diff --git a/app/Modules/Machines/Actions/MachineInventory.php b/app/Modules/Machines/Actions/MachineInventory.php
+new file mode 100644
+index 0000000..55ac74d
+--- /dev/null
++++ b/app/Modules/Machines/Actions/MachineInventory.php
+@@ -0,0 +1,241 @@
++<?php
++
++namespace App\Modules\Machines\Actions;
++
++use App\Enums\AllocationStatus;
++use App\Enums\MachineLifecycle;
++use App\Events\MachineUpdated;
++use App\Models\Machine;
++use App\Models\MachineAllocation;
++use App\Models\Replenisher;
++use App\Modules\Machines\Support\MachineCodeGenerator;
++use App\Services\AuditLogger;
++use App\Services\MachineStatusService;
++use App\Services\NotificationService;
++use App\Services\SettingsService;
++use Illuminate\Database\UniqueConstraintViolationException;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Validation\ValidationException;
++
++/**
++ * M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan.
++ *
++ * Every change to a machine's inventory record goes through here so each one is audited and
++ * broadcast the same way: lifecycle change -> MachineStatusService::refresh() -> MachineUpdated
++ * (map pins and every open page refresh live) -> AuditLogger.
++ */
++class MachineInventory
++{
++    public function __construct(
++        private MachineCodeGenerator $codes,
++        private MachineStatusService $status,
++        private AuditLogger $audit,
++        private NotificationService $notifications,
++        private SettingsService $settings,
++    ) {}
++
++    /** @return array{0: Machine, 1: string} the machine and its API token (plain text, shown once) */
++    public function create(array $data): array
++    {
++        $machine = $this->insertWithFreshCode($data + ['lifecycle' => MachineLifecycle::Available]);
++        $token = $machine->issueApiToken();
++
++        $this->audit->log('machine.created', $machine, ['after' => $this->snapshot($machine)]);
++        $this->broadcast($machine);
++
++        return [$machine, $token];
++    }
++
++    public function update(Machine $machine, array $data): Machine
++    {
++        $before = $this->snapshot($machine);
++        $machine->fill($data);
++
++        if (! $machine->isDirty()) {
++            return $machine;
++        }
++
++        $machine->save();
++        $after = $this->snapshot($machine);
++        $changed = array_keys(array_diff_assoc(array_map('strval', $after), array_map('strval', $before)));
++
++        $this->audit->log('machine.updated', $machine, [
++            'before' => array_intersect_key($before, array_flip($changed)),
++            'after' => array_intersect_key($after, array_flip($changed)),
++        ]);
++        $this->broadcast($machine);
++
++        return $machine;
++    }
++
++    /** Take a machine out of service for good. Only pool or suspended machines; an active one must stop first. */
++    public function retire(Machine $machine): Machine
++    {
++        if (! in_array($machine->lifecycle, [MachineLifecycle::Available, MachineLifecycle::Suspended], true)) {
++            throw ValidationException::withMessages(['machine' => "{$machine->code} is {$machine->lifecycle->label()}. Only machines in the pool or suspended can be retired."]);
++        }
++
++        $company = $machine->replenisher_id;
++
++        DB::transaction(function () use ($machine) {
++            $this->endOpenAllocations($machine, AllocationStatus::Ended);
++            $machine->forceFill(['lifecycle' => MachineLifecycle::Retired, 'replenisher_id' => null, 'assigned_operator_id' => null])->save();
++        });
++
++        $this->audit->log('machine.retired', $machine, ['previous_company_id' => $company]);
++        $this->broadcast($machine);
++
++        return $machine;
++    }
++
++    /** Undo a retirement: the machine goes back to Vendigo's pool. */
++    public function returnToPool(Machine $machine): Machine
++    {
++        if ($machine->lifecycle !== MachineLifecycle::Retired) {
++            throw ValidationException::withMessages(['machine' => "{$machine->code} is not retired."]);
++        }
++
++        $machine->forceFill(['lifecycle' => MachineLifecycle::Available])->save();
++
++        $this->audit->log('machine.returned_to_pool', $machine);
++        $this->broadcast($machine);
++
++        return $machine;
++    }
++
++    /**
++     * Admin allocates a pool machine to a company outside the application flow (M1-1).
++     * Normal: allocation pending payment, machine `reserved` (BR-4, it does not sell yet).
++     * Fee waived (demo shortcut): allocation active for the authority period, machine `active` at once.
++     */
++    public function allocate(Machine $machine, Replenisher $company, bool $feeWaived): MachineAllocation
++    {
++        if (! $company->isApproved()) {
++            throw ValidationException::withMessages(['replenisher_id' => 'Only approved companies can be given a machine.']);
++        }
++
++        $allocation = DB::transaction(function () use ($machine, $company, $feeWaived) {
++            $locked = Machine::withoutTenancy()->whereKey($machine->id)->lockForUpdate()->firstOrFail();
++
++            if ($locked->lifecycle !== MachineLifecycle::Available || $locked->replenisher_id !== null) {
++                throw ValidationException::withMessages(['replenisher_id' => "{$machine->code} is no longer in the pool."]);
++            }
++
++            $allocation = MachineAllocation::create([
++                'machine_id' => $machine->id,
++                'replenisher_id' => $company->id,
++                'status' => $feeWaived ? AllocationStatus::Active : AllocationStatus::PendingPayment,
++                'fee_waived' => $feeWaived,
++                'starts_at' => $feeWaived ? now() : null,
++                'valid_until' => $feeWaived ? now()->addMonths($this->authorityMonths($company)) : null,
++            ]);
++
++            $machine->forceFill([
++                'replenisher_id' => $company->id,
++                'lifecycle' => $feeWaived ? MachineLifecycle::Active : MachineLifecycle::Reserved,
++            ])->save();
++
++            return $allocation;
++        });
++
++        $this->audit->log('machine.allocated', $machine, [
++            'company_id' => $company->id, 'company' => $company->company_name,
++            'allocation_id' => $allocation->id, 'fee_waived' => $feeWaived,
++        ]);
++        $this->broadcast($machine);
++
++        if ($owner = $company->owner) {
++            $this->notifications->send($owner, 'machine.allocated', [
++                'title' => "{$machine->code} was allocated to you",
++                'body' => $feeWaived
++                    ? "{$machine->name} is yours to run until {$allocation->valid_until->format('d M Y')}."
++                    : "{$machine->name} is reserved for you. It starts selling once the fee is paid.",
++                'url' => route('company.machines.index'),
++                'machine_id' => $machine->id,
++            ], email: true);
++        }
++
++        return $allocation;
++    }
++
++    /** Cancel a manual allocation that was never paid: the machine goes back to the pool. */
++    public function release(Machine $machine): Machine
++    {
++        $allocation = $machine->currentAllocation;
++
++        if ($machine->lifecycle !== MachineLifecycle::Reserved || ! $allocation
++            || $allocation->status !== AllocationStatus::PendingPayment || $allocation->application_id !== null) {
++            throw ValidationException::withMessages(['machine' => 'Only a reserved machine with an unpaid manual allocation can be released. Application allocations are handled on the Approvals page.']);
++        }
++
++        $company = $machine->replenisher_id;
++
++        DB::transaction(function () use ($machine, $allocation) {
++            $allocation->forceFill(['status' => AllocationStatus::Ended])->save();
++            $machine->forceFill(['lifecycle' => MachineLifecycle::Available, 'replenisher_id' => null, 'assigned_operator_id' => null])->save();
++        });
++
++        $this->audit->log('machine.allocation_released', $machine, ['company_id' => $company, 'allocation_id' => $allocation->id]);
++        $this->broadcast($machine);
++
++        return $machine;
++    }
++
++    /** New API token; the old one stops working immediately. Plain text is returned once and never stored. */
++    public function regenerateToken(Machine $machine): string
++    {
++        $token = $machine->issueApiToken();
++        $this->audit->log('machine.token_regenerated', $machine);
++
++        return $token;
++    }
++
++    // ---- internals ---------------------------------------------------
++
++    /** Retry on the rare race where two admins save at the same moment and get the same code. */
++    private function insertWithFreshCode(array $data): Machine
++    {
++        for ($attempt = 1; ; $attempt++) {
++            try {
++                return Machine::create($data + ['code' => $this->codes->next()]);
++            } catch (UniqueConstraintViolationException $e) {
++                if ($attempt >= 3) {
++                    throw $e;
++                }
++            }
++        }
++    }
++
++    private function endOpenAllocations(Machine $machine, AllocationStatus $to): void
++    {
++        MachineAllocation::withoutTenancy()->where('machine_id', $machine->id)
++            ->whereIn('status', [AllocationStatus::PendingPayment->value, AllocationStatus::Active->value, AllocationStatus::Suspended->value])
++            ->update(['status' => $to->value]);
++    }
++
++    /** Lifecycle may have changed: let the status service recompute, then tell every map and open page. */
++    private function broadcast(Machine $machine): void
++    {
++        $machine->refresh();
++        $previous = $machine->operational_status;
++        $current = $this->status->refresh($machine);
++
++        // refresh() only broadcasts when the status itself changed; inventory edits (location, lifecycle)
++        // must reach the maps and lists too.
++        if ($current === $previous) {
++            MachineUpdated::dispatch($machine, $previous, $current);
++        }
++    }
++
++    private function authorityMonths(Replenisher $company): int
++    {
++        return max(1, (int) $this->settings->get('authority_months', $company->id, 12));
++    }
++
++    private function snapshot(Machine $machine): array
++    {
++        return collect($machine->only(['name', 'model', 'address', 'lat', 'lng', 'contact_name', 'contact_phone']))
++            ->map(fn ($v) => $v === null ? '' : (is_float($v) ? round($v, 7) : $v))
++            ->all();
++    }
++}
+diff --git a/app/Modules/Machines/Actions/OfflineDetector.php b/app/Modules/Machines/Actions/OfflineDetector.php
+new file mode 100644
+index 0000000..17db702
+--- /dev/null
++++ b/app/Modules/Machines/Actions/OfflineDetector.php
+@@ -0,0 +1,95 @@
++<?php
++
++namespace App\Modules\Machines\Actions;
++
++use App\Enums\MachineLifecycle;
++use App\Enums\OperationalStatus;
++use App\Enums\Role;
++use App\Enums\UserStatus;
++use App\Models\Machine;
++use App\Models\User;
++use App\Services\AuditLogger;
++use App\Services\MachineStatusService;
++use App\Services\NotificationService;
++use App\Services\SettingsService;
++use Illuminate\Support\Collection;
++
++/**
++ * Offline detection (assignment Module 2 · Member 1 · Eeshan; repo feature M2-2 offline part).
++ *
++ * A selling (`active`) machine that has not reported for more than N hours is marked Offline.
++ * N = the "Offline after" setting: company setting -> platform setting -> config default (SettingsService).
++ *
++ * - The status itself is written only by MachineStatusService::refresh() (team rule), which also broadcasts
++ *   MachineUpdated (map pins and open pages update live) and notifies the company owner.
++ * - Here we add the operators: the one assigned to the machine, or every active operator of the company.
++ * - Once per outage: a machine already Offline is skipped, so nobody is notified again every minute.
++ * - Recovery: an Offline machine whose last report is fresh again (sale, heartbeat, stock report) is put back.
++ *
++ * Run every minute by `machines:detect-offline` (routes/console.php); admins can also run it from the Machines page.
++ */
++class OfflineDetector
++{
++    public function __construct(
++        private MachineStatusService $status,
++        private SettingsService $settings,
++        private NotificationService $notifications,
++        private AuditLogger $audit,
++    ) {}
++
++    /** @return array{offline: Collection<int, Machine>, recovered: Collection<int, Machine>} */
++    public function run(): array
++    {
++        $offline = collect();
++        $recovered = collect();
++
++        $machines = Machine::withoutTenancy()
++            ->with('replenisher:id,company_name,owner_user_id')
++            ->where('lifecycle', MachineLifecycle::Active->value)
++            ->whereNotNull('last_reported_at') // never reported = just activated, not offline yet
++            ->get();
++
++        foreach ($machines as $machine) {
++            $hours = $this->settings->offlineAfterHours($machine);
++            $silent = $machine->last_reported_at->lt(now()->subHours($hours));
++            $wasOffline = $machine->operational_status === OperationalStatus::Offline;
++
++            if ($silent && ! $wasOffline) {
++                if ($this->status->refresh($machine) === OperationalStatus::Offline) {
++                    $this->notifyOperators($machine, $hours);
++                    $this->audit->log('machine.offline', $machine, [
++                        'last_reported_at' => $machine->last_reported_at->toIso8601String(),
++                        'offline_after_hours' => $hours,
++                    ]);
++                    $offline->push($machine);
++                }
++            } elseif (! $silent && $wasOffline) {
++                if ($this->status->refresh($machine) !== OperationalStatus::Offline) {
++                    $this->audit->log('machine.back_online', $machine, ['status' => $machine->operational_status?->value]);
++                    $recovered->push($machine);
++                }
++            }
++        }
++
++        return ['offline' => $offline, 'recovered' => $recovered];
++    }
++
++    /** The company owner is already told by MachineStatusService; operators are told here. */
++    private function notifyOperators(Machine $machine, int $hours): void
++    {
++        if (! $machine->replenisher_id) {
++            return;
++        }
++
++        $operators = $machine->assigned_operator_id
++            ? User::whereKey($machine->assigned_operator_id)->where('status', UserStatus::Active->value)->get()
++            : User::where('replenisher_id', $machine->replenisher_id)->where('role', Role::Operator->value)->where('status', UserStatus::Active->value)->get();
++
++        $this->notifications->send($operators, 'machine.offline', [
++            'title' => "{$machine->code} went offline",
++            'body' => "{$machine->name} has not reported for more than {$hours} hour(s). Last report {$machine->last_reported_at->diffForHumans()}.",
++            'url' => route('operator.dashboard'),
++            'machine_id' => $machine->id,
++        ]);
++    }
++}
+diff --git a/app/Modules/Machines/Http/Controllers/AdminMachineController.php b/app/Modules/Machines/Http/Controllers/AdminMachineController.php
+index 58dd89d..ae11df4 100644
+--- a/app/Modules/Machines/Http/Controllers/AdminMachineController.php
++++ b/app/Modules/Machines/Http/Controllers/AdminMachineController.php
+@@ -4,15 +4,27 @@
+ 
+ use App\Enums\MachineLifecycle;
+ use App\Enums\OperationalStatus;
++use App\Enums\ReplenisherStatus;
+ use App\Http\Controllers\Controller;
+ use App\Models\Machine;
+ use App\Models\Replenisher;
++use App\Modules\Machines\Actions\MachineInventory;
++use App\Modules\Machines\Actions\OfflineDetector;
++use App\Modules\Machines\Http\Requests\MachineRequest;
+ use Illuminate\Contracts\View\View;
++use Illuminate\Http\RedirectResponse;
+ use Illuminate\Http\Request;
+ 
+-/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. The list is built; create/edit/allocate are still stubs. */
++/**
++ * M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan.
++ * Admin: list (filters), add / edit with the Google Maps location picker, machine page with allocation,
++ * API token (shown once) and retire / return to pool. All writes go through MachineInventory.
++ * Offline detection can also be run on demand from the list (OfflineDetector).
++ */
+ class AdminMachineController extends Controller
+ {
++    public function __construct(private MachineInventory $inventory) {}
++
+     public function index(Request $request): View
+     {
+         $this->authorize('viewAny', Machine::class);
+@@ -50,12 +62,116 @@ public function index(Request $request): View
+                 'active' => $byLifecycle['active'] ?? 0,
+                 'pool' => $byLifecycle['available'] ?? 0,
+                 'attention' => $needAttention,
++                'offline' => Machine::query()->where('operational_status', 'offline')->count(),
+             ],
+         ]);
+     }
+ 
+     public function create(): View
+     {
+-        return view('modules.machines.admin-machines-create');
++        $this->authorize('create', Machine::class);
++
++        return view('modules.machines.admin-machines-create', ['machine' => new Machine]);
++    }
++
++    public function store(MachineRequest $request): RedirectResponse
++    {
++        [$machine, $token] = $this->inventory->create($request->machineData());
++
++        return redirect()->route('admin.machines.show', $machine)
++            ->with('success', "{$machine->code} was added to the Vendigo pool.")
++            ->with('machine_token', $token);
++    }
++
++    public function show(Machine $machine): View
++    {
++        $this->authorize('view', $machine);
++
++        $machine->load(['replenisher:id,company_name,brand,status', 'assignedOperator:id,name,user_code', 'currentAllocation'])
++            ->loadSum('slots as stock_qty', 'current_qty')->loadSum('slots as stock_capacity', 'capacity')->loadCount('slots');
++
++        return view('modules.machines.admin-machines-show', [
++            'machine' => $machine,
++            'allocations' => $machine->allocations()->withoutGlobalScopes()->with('replenisher:id,company_name,brand')->latest()->limit(5)->get(),
++            'companyOptions' => Replenisher::where('status', ReplenisherStatus::Approved->value)->orderBy('company_name')->pluck('company_name', 'id')->all(),
++            'token' => session('machine_token'),
++        ]);
++    }
++
++    public function edit(Machine $machine): View
++    {
++        $this->authorize('update', $machine);
++
++        return view('modules.machines.admin-machines-edit', ['machine' => $machine]);
++    }
++
++    public function update(MachineRequest $request, Machine $machine): RedirectResponse
++    {
++        $this->inventory->update($machine, $request->machineData());
++
++        return redirect()->route('admin.machines.show', $machine)->with('success', "{$machine->code} was updated.");
++    }
++
++    public function retire(Machine $machine): RedirectResponse
++    {
++        $this->authorize('delete', $machine);
++        $this->inventory->retire($machine);
++
++        return back()->with('success', "{$machine->code} was retired. It no longer appears on the map.");
++    }
++
++    public function restore(Machine $machine): RedirectResponse
++    {
++        $this->authorize('update', $machine);
++        $this->inventory->returnToPool($machine);
++
++        return back()->with('success', "{$machine->code} is back in the Vendigo pool.");
++    }
++
++    public function allocate(Request $request, Machine $machine): RedirectResponse
++    {
++        $this->authorize('update', $machine);
++
++        $data = $request->validate([
++            'replenisher_id' => ['required', 'integer', 'exists:replenishers,id'],
++            'fee_waived' => ['nullable', 'boolean'],
++        ], ['replenisher_id.required' => 'Choose the company that will run this machine.']);
++
++        $company = Replenisher::findOrFail($data['replenisher_id']);
++        $allocation = $this->inventory->allocate($machine, $company, (bool) ($data['fee_waived'] ?? false));
++
++        return back()->with('success', $allocation->fee_waived
++            ? "{$machine->code} is now active for {$company->company_name} (fee waived)."
++            : "{$machine->code} is reserved for {$company->company_name} until the fee is paid.");
++    }
++
++    public function release(Machine $machine): RedirectResponse
++    {
++        $this->authorize('update', $machine);
++        $this->inventory->release($machine);
++
++        return back()->with('success', "{$machine->code} was released back to the pool.");
++    }
++
++    /** Offline detection on demand (the scheduler runs the same check every minute). */
++    public function offlineCheck(OfflineDetector $detector): RedirectResponse
++    {
++        $this->authorize('create', Machine::class); // admins only
++        ['offline' => $offline, 'recovered' => $recovered] = $detector->run();
++
++        $message = $offline->isEmpty() && $recovered->isEmpty()
++            ? 'Offline check done: no machine changed.'
++            : trim(($offline->isNotEmpty() ? $offline->count().' went offline ('.$offline->pluck('code')->join(', ').'). ' : '')
++                .($recovered->isNotEmpty() ? $recovered->count().' came back online ('.$recovered->pluck('code')->join(', ').').' : ''));
++
++        return back()->with('success', $message);
++    }
++
++    public function regenerateToken(Machine $machine): RedirectResponse
++    {
++        $this->authorize('update', $machine);
++        $token = $this->inventory->regenerateToken($machine);
++
++        return back()->with('success', 'A new API token was created. The old one no longer works.')->with('machine_token', $token);
+     }
+ }
+diff --git a/app/Modules/Machines/Http/Controllers/CompanyMachineController.php b/app/Modules/Machines/Http/Controllers/CompanyMachineController.php
+index 82463d4..2e14b5d 100644
+--- a/app/Modules/Machines/Http/Controllers/CompanyMachineController.php
++++ b/app/Modules/Machines/Http/Controllers/CompanyMachineController.php
+@@ -8,7 +8,7 @@
+ use Illuminate\Contracts\View\View;
+ use Illuminate\Http\Request;
+ 
+-/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. List built; add machine detail edits and allocation requests. */
++/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. "My machines": a company sees only the machines allocated to it. Details are edited by Vendigo (admin). */
+ class CompanyMachineController extends Controller
+ {
+     public function index(Request $request): View
+diff --git a/app/Modules/Machines/Http/Requests/MachineRequest.php b/app/Modules/Machines/Http/Requests/MachineRequest.php
+new file mode 100644
+index 0000000..ef144c7
+--- /dev/null
++++ b/app/Modules/Machines/Http/Requests/MachineRequest.php
+@@ -0,0 +1,56 @@
++<?php
++
++namespace App\Modules\Machines\Http\Requests;
++
++use App\Models\Machine;
++use Illuminate\Foundation\Http\FormRequest;
++
++/**
++ * M1-1 · Admin add / edit machine. The location comes from the Google Maps picker
++ * (<x-map.location-picker>), which writes `lat` and `lng`; both can also be typed by hand.
++ */
++class MachineRequest extends FormRequest
++{
++    public function authorize(): bool
++    {
++        $machine = $this->route('machine');
++
++        return $machine instanceof Machine
++            ? $this->user()->can('update', $machine)
++            : $this->user()->can('create', Machine::class);
++    }
++
++    public function rules(): array
++    {
++        return [
++            'name' => ['required', 'string', 'max:120'],
++            'model' => ['nullable', 'string', 'max:60'],
++            'address' => ['required', 'string', 'max:255'],
++            'contact_name' => ['nullable', 'string', 'max:120'],
++            'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
++            'lat' => ['required', 'numeric', 'between:-90,90'],
++            'lng' => ['required', 'numeric', 'between:-180,180'],
++        ];
++    }
++
++    public function messages(): array
++    {
++        return [
++            'lat.required' => 'Pick the machine\'s location on the map (or type the latitude).',
++            'lng.required' => 'Pick the machine\'s location on the map (or type the longitude).',
++            'lat.between' => 'Latitude must be between -90 and 90.',
++            'lng.between' => 'Longitude must be between -180 and 180.',
++            'contact_phone.regex' => 'Use digits, spaces, + or - only.',
++        ];
++    }
++
++    /** Coordinates are stored with 7 decimals (about 1 cm), the same precision as the column. */
++    public function machineData(): array
++    {
++        $data = $this->validated();
++        $data['lat'] = round((float) $data['lat'], 7);
++        $data['lng'] = round((float) $data['lng'], 7);
++
++        return $data;
++    }
++}
+diff --git a/app/Modules/Machines/Support/MachineCodeGenerator.php b/app/Modules/Machines/Support/MachineCodeGenerator.php
+new file mode 100644
+index 0000000..6b59fff
+--- /dev/null
++++ b/app/Modules/Machines/Support/MachineCodeGenerator.php
+@@ -0,0 +1,25 @@
++<?php
++
++namespace App\Modules\Machines\Support;
++
++use App\Models\Machine;
++
++/**
++ * M1-1 · Next machine code: VND-0001, VND-0002, ...
++ * Counts every machine ever created (retired and soft-deleted too), so a code is never reused.
++ */
++class MachineCodeGenerator
++{
++    public const PREFIX = 'VND-';
++
++    public function next(): string
++    {
++        $highest = Machine::withoutTenancy()->withTrashed()
++            ->where('code', 'like', self::PREFIX.'%')
++            ->pluck('code')
++            ->map(fn (string $code) => (int) substr($code, strlen(self::PREFIX)))
++            ->max() ?? 0;
++
++        return self::PREFIX.str_pad((string) ($highest + 1), 4, '0', STR_PAD_LEFT);
++    }
++}
+diff --git a/resources/js/app.js b/resources/js/app.js
+index fe18716..ea8e18c 100644
+--- a/resources/js/app.js
++++ b/resources/js/app.js
+@@ -3,12 +3,14 @@ import './bootstrap';
+ import Alpine from 'alpinejs';
+ import { registerMap } from './map';
+ import { registerDirections } from './directions';
++import { registerLocationPicker } from './location-picker';
+ import { startLive } from './live';
+ 
+ window.Alpine = Alpine;
+ 
+ registerMap(Alpine);
+ registerDirections(Alpine);
++registerLocationPicker(Alpine);
+ startLive();
+ 
+ Alpine.start();
+diff --git a/resources/js/location-picker.js b/resources/js/location-picker.js
+new file mode 100644
+index 0000000..9ffa2cc
+--- /dev/null
++++ b/resources/js/location-picker.js
+@@ -0,0 +1,174 @@
++/*
++| <x-map.location-picker> (M1-1 · Member 1). Google Maps location picker for the machine form.
++| - Click the map or drag the pin: writes the lat / lng inputs (7 decimals, what the database stores).
++| - Address search and "use my location" move the pin; the address field is filled from the map
++|   (Geocoding) unless the admin typed their own address.
++| - readonly mode just shows the pin (machine page).
++| Works without a key: the lat / lng inputs stay editable and the form still saves.
++*/
++import { DARK_STYLE, loadGoogleMaps, loadIconImage, machineIcon } from './map';
++
++const DHAKA = { lat: 23.7806, lng: 90.4074 };
++const PIN = '#b8f400';
++const fixed = (n) => Math.round(Number(n) * 1e7) / 1e7;
++
++export function registerLocationPicker(Alpine) {
++    Alpine.data('locationPicker', (config) => {
++        // Google objects live outside Alpine's reactive state (proxies break them).
++        let map = null;
++        let marker = null;
++        let geocoder = null;
++
++        return {
++            state: 'loading', // loading | ready | nokey | error
++            lat: config.lat ?? '',
++            lng: config.lng ?? '',
++            query: '',
++            searching: false,
++            message: '',
++            locating: false,
++            typedAddress: false,
++
++            async init() {
++                const address = this.addressField();
++                // An address that is already there (edit page) or typed by the admin is never overwritten by the map.
++                this.typedAddress = !!address?.value;
++                address?.addEventListener('input', () => (this.typedAddress = address.value.trim() !== ''));
++
++                if (!config.key) {
++                    this.state = 'nokey';
++                    return;
++                }
++                try {
++                    await loadIconImage(config.iconUrl);
++                    const maps = await loadGoogleMaps(config.key);
++                    const has = this.hasPoint();
++                    const start = has ? { lat: Number(this.lat), lng: Number(this.lng) } : DHAKA;
++
++                    map = new maps.Map(this.$refs.canvas, {
++                        center: start,
++                        zoom: has ? 16 : 12,
++                        styles: DARK_STYLE,
++                        disableDefaultUI: true,
++                        zoomControl: true,
++                        clickableIcons: false,
++                        gestureHandling: config.readonly ? 'cooperative' : 'greedy',
++                        backgroundColor: '#111413',
++                    });
++                    marker = new maps.Marker({
++                        map: has ? map : null,
++                        position: start,
++                        icon: machineIcon(maps, PIN),
++                        draggable: !config.readonly,
++                        title: config.readonly ? '' : 'Drag to the exact spot',
++                    });
++                    geocoder = new maps.Geocoder();
++
++                    if (!config.readonly) {
++                        map.addListener('click', (e) => this.place(e.latLng.lat(), e.latLng.lng(), true));
++                        marker.addListener('dragend', (e) => this.place(e.latLng.lat(), e.latLng.lng(), true));
++                    }
++                    this.state = 'ready';
++                } catch (e) {
++                    console.error(e);
++                    this.state = 'error';
++                }
++            },
++
++            hasPoint() {
++                return this.lat !== '' && this.lng !== '' && !isNaN(Number(this.lat)) && !isNaN(Number(this.lng));
++            },
++
++            addressField() {
++                return config.addressInput ? document.getElementById(config.addressInput) : null;
++            },
++
++            /** Move the pin and write the inputs. lookup = fill the address from the new point. */
++            place(lat, lng, lookup = false) {
++                this.lat = fixed(lat);
++                this.lng = fixed(lng);
++                this.message = '';
++                if (marker) {
++                    const pos = { lat: this.lat, lng: this.lng };
++                    marker.setPosition(pos);
++                    marker.setMap(map);
++                }
++                if (lookup) this.reverse();
++            },
++
++            /** Typed coordinates: move the pin to them. */
++            typed() {
++                if (!this.hasPoint() || !map) return;
++                const pos = { lat: Number(this.lat), lng: Number(this.lng) };
++                marker.setPosition(pos);
++                marker.setMap(map);
++                map.panTo(pos);
++            },
++
++            async search() {
++                if (!this.query.trim() || !geocoder) return;
++                this.searching = true;
++                this.message = '';
++                try {
++                    const { results } = await geocoder.geocode({ address: this.query, region: 'bd' });
++                    const hit = results[0];
++                    this.place(hit.geometry.location.lat(), hit.geometry.location.lng());
++                    map.setCenter(hit.geometry.location);
++                    map.setZoom(17);
++                    this.fillAddress(hit.formatted_address, true);
++                    this.message = 'Found it. Drag the pin to the exact spot if needed.';
++                } catch (e) {
++                    this.message = this.geoError(e);
++                } finally {
++                    this.searching = false;
++                }
++            },
++
++            async reverse() {
++                if (!geocoder || this.typedAddress) return;
++                try {
++                    const { results } = await geocoder.geocode({ location: { lat: this.lat, lng: this.lng } });
++                    if (results[0]) this.fillAddress(results[0].formatted_address, false);
++                } catch {
++                    // No Geocoding API on the key: the pin is still saved, the admin types the address.
++                }
++            },
++
++            fillAddress(text, force) {
++                const field = this.addressField();
++                if (!field || (this.typedAddress && !force)) return;
++                field.value = text;
++                if (force) this.typedAddress = false;
++                field.dispatchEvent(new Event('change'));
++            },
++
++            locate() {
++                if (!navigator.geolocation) {
++                    this.message = 'This browser cannot share its location.';
++                    return;
++                }
++                this.locating = true;
++                navigator.geolocation.getCurrentPosition(
++                    (p) => {
++                        this.locating = false;
++                        this.place(p.coords.latitude, p.coords.longitude, true);
++                        map?.setCenter({ lat: this.lat, lng: this.lng });
++                        map?.setZoom(17);
++                    },
++                    () => {
++                        this.locating = false;
++                        this.message = 'Location permission was denied. Click the map instead.';
++                    },
++                    { enableHighAccuracy: true, timeout: 10000 },
++                );
++            },
++
++            geoError(e) {
++                const code = String(e?.code ?? e?.message ?? '');
++                if (code.includes('ZERO_RESULTS')) return 'No place found. Try a fuller address, or click the map.';
++                if (code.includes('REQUEST_DENIED')) return 'Address search needs the Geocoding API on your Maps key. You can still click the map.';
++                return 'Search is not available right now. Click the map to place the pin.';
++            },
++        };
++    });
++}
+diff --git a/resources/js/map.js b/resources/js/map.js
+index fa81876..3f5072a 100644
+--- a/resources/js/map.js
++++ b/resources/js/map.js
+@@ -210,6 +210,8 @@ marker.addListener("mouseover", () => {
+             window.Echo?.channel('machines').listen('.MachineUpdated', (e) => {
+                 const m = this.machines.get(e.code);
+                 if (!m) return this.load(); // a machine we have not seen yet
++                // Nothing in the payload changed = an inventory edit (moved, renamed, retired...): fetch the fresh pins.
++                if (e.lifecycle === 'retired' || (e.lifecycle === m.lifecycle && e.operational_status === m.status)) return this.load();
+                 m.lifecycle = e.lifecycle;
+                 m.status = e.operational_status;
+                 this.place(m);
+diff --git a/resources/views/components/map/location-picker.blade.php b/resources/views/components/map/location-picker.blade.php
+new file mode 100644
+index 0000000..31d2d1b
+--- /dev/null
++++ b/resources/views/components/map/location-picker.blade.php
+@@ -0,0 +1,86 @@
++{{--
++    Google Maps location picker (M1-1 · Member 1 · Eeshan). JS: resources/js/location-picker.js
++        <x-map.location-picker :lat="old('lat', $machine->lat)" :lng="old('lng', $machine->lng)" address-input="address" />
++        <x-map.location-picker :lat="$machine->lat" :lng="$machine->lng" readonly />          just shows the pin
++    Click the map or drag the pin -> writes the `lat` / `lng` inputs. Address search + "use my location" move the pin
++    and fill the field whose id is `address-input` (unless the admin typed their own address).
++    Without MAPS_KEY the coordinates can still be typed, so the form always works.
++    Carries data-no-live: the live refresh never swaps a page region that holds this map (or a half-filled form).
++--}}
++@props(['lat' => null, 'lng' => null, 'readonly' => false, 'addressInput' => null, 'height' => '22rem'])
++@php
++    $hasPoint = is_numeric($lat) && is_numeric($lng);
++@endphp
++<div data-no-live {{ $attributes->class('space-y-3') }}
++     x-data="locationPicker({
++        key: @js(config('vendigo.maps_key')),
++        iconUrl: @js(asset('images/vending-machine.png')),
++        lat: @js($hasPoint ? round((float) $lat, 7) : null),
++        lng: @js($hasPoint ? round((float) $lng, 7) : null),
++        readonly: @js((bool) $readonly),
++        addressInput: @js($addressInput),
++     })">
++
++    @unless ($readonly)
++        <div class="flex flex-col gap-2 sm:flex-row">
++            <div class="min-w-0 flex-1">
++                <label for="location-search" class="sr-only">Search an address</label>
++                <div class="relative">
++                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-subtle"><x-ui.icon name="search" :size="4" /></span>
++                    <input id="location-search" type="search" x-model="query" x-on:keydown.enter.prevent="search()" :disabled="state !== 'ready'"
++                           placeholder="Search an address, e.g. BRAC University, Merul Badda"
++                           class="block w-full rounded-xl border border-line bg-surface-2 py-2.5 pl-10 pr-3.5 text-sm text-fg placeholder-subtle transition hover:border-line-strong focus:border-brand focus:ring-1 focus:ring-brand disabled:opacity-50">
++                </div>
++            </div>
++            <div class="flex gap-2">
++                <x-ui.button type="button" variant="secondary" icon="search" class="flex-1 sm:flex-none" x-on:click="search()" x-bind:disabled="state !== 'ready' || searching">
++                    <span x-text="searching ? 'Searching…' : 'Find'">Find</span>
++                </x-ui.button>
++                <x-ui.button type="button" variant="ghost" icon="pin" class="flex-1 sm:flex-none" x-on:click="locate()" x-bind:disabled="state !== 'ready' || locating">
++                    <span x-text="locating ? 'Locating…' : 'My location'">My location</span>
++                </x-ui.button>
++            </div>
++        </div>
++    @endunless
++
++    <div class="relative overflow-hidden rounded-2xl border border-line bg-surface" style="height: {{ $height }}">
++        <div x-ref="canvas" class="absolute inset-0" x-show="state === 'ready' || state === 'loading'"></div>
++
++        <div x-show="state === 'loading'" class="absolute inset-0 grid place-items-center bg-surface text-sm text-muted">
++            <span class="inline-flex items-center gap-2"><span class="size-2 animate-pulse-dot rounded-full bg-brand"></span> Loading map…</span>
++        </div>
++
++        <div x-show="state === 'nokey' || state === 'error'" x-cloak class="absolute inset-0 grid place-items-center p-6 text-center">
++            <div>
++                <x-ui.icon name="pin" :size="8" class="mx-auto text-subtle" />
++                <p class="vnd-heading mt-3 text-lg" x-text="state === 'nokey' ? 'Map key missing' : 'The map could not load'"></p>
++                <p class="mt-1 max-w-sm text-sm text-muted">
++                    @if ($readonly)
++                        Location: {{ $hasPoint ? round((float) $lat, 5).', '.round((float) $lng, 5) : 'not set' }}
++                    @else
++                        Type the latitude and longitude below, or set <code class="text-brand">MAPS_KEY</code> in <code>.env</code> to pick on the map.
++                    @endif
++                </p>
++            </div>
++        </div>
++
++        @unless ($readonly)
++            <p x-show="state === 'ready' && !lat" x-cloak class="pointer-events-none absolute inset-x-3 top-3 rounded-xl border border-line bg-canvas/90 px-3 py-2 text-center text-xs font-semibold text-muted backdrop-blur">
++                Click the map where the machine stands. You can drag the pin afterwards.
++            </p>
++        @endunless
++    </div>
++
++    <p x-show="message" x-cloak x-text="message" class="text-xs text-muted" role="status"></p>
++
++    @unless ($readonly)
++        <div class="grid grid-cols-2 gap-3">
++            <x-ui.field label="Latitude" name="lat" required>
++                <x-ui.input name="lat" type="text" inputmode="decimal" :value="$hasPoint ? round((float) $lat, 7) : ''" x-model="lat" x-on:change="typed()" placeholder="23.7730000" autocomplete="off" />
++            </x-ui.field>
++            <x-ui.field label="Longitude" name="lng" required>
++                <x-ui.input name="lng" type="text" inputmode="decimal" :value="$hasPoint ? round((float) $lng, 7) : ''" x-model="lng" x-on:change="typed()" placeholder="90.4248000" autocomplete="off" />
++            </x-ui.field>
++        </div>
++    @endunless
++</div>
+diff --git a/resources/views/modules/machines/admin-machines-create.blade.php b/resources/views/modules/machines/admin-machines-create.blade.php
+index aaa7517..9ec9527 100644
+--- a/resources/views/modules/machines/admin-machines-create.blade.php
++++ b/resources/views/modules/machines/admin-machines-create.blade.php
+@@ -1,7 +1,9 @@
+-{{-- M1-1 Machine inventory, location and allocation · Member 1 · Eeshan. Replace this stub with the real page (keep the layout, delete the banner). --}}
+-<x-app-layout title="Add machine" :crumbs="['Add machine']">
+-    <x-ui.page-header eyebrow="M1-1" title="Add machine" />
++{{-- M1-1 Add machine · Member 1 · Eeshan. Location picked on Google Maps (<x-map.location-picker>). --}}
++<x-app-layout title="Add machine" :crumbs="['Machines' => route('admin.machines.index'), 'Add machine']">
++    <x-ui.page-header eyebrow="M1-1" title="Add machine" subtitle="New machines join the Vendigo pool as Available. Allocate one to a company from its page." />
+ 
+-    <x-ui.stub-banner feature="M1-1 Add machine" owner="Member 1 · Eeshan" role="Admin" url="/admin/machines/create"
+-        note="Route admin.machines.create → App\Modules\Machines\Http\Controllers\AdminMachineController@create. Requirements: docs/REQUIREMENTS.md, feature M1-1." />
++    <form method="POST" action="{{ route('admin.machines.store') }}" novalidate>
++        @csrf
++        @include('modules.machines.partials.form')
++    </form>
+ </x-app-layout>
+diff --git a/resources/views/modules/machines/admin-machines-edit.blade.php b/resources/views/modules/machines/admin-machines-edit.blade.php
+new file mode 100644
+index 0000000..34b5e23
+--- /dev/null
++++ b/resources/views/modules/machines/admin-machines-edit.blade.php
+@@ -0,0 +1,10 @@
++{{-- M1-1 Edit machine · Member 1 · Eeshan. --}}
++<x-app-layout :title="'Edit '.$machine->code" :crumbs="['Machines' => route('admin.machines.index'), $machine->code => route('admin.machines.show', $machine), 'Edit']">
++    <x-ui.page-header eyebrow="M1-1 · {{ $machine->code }}" title="Edit machine" :subtitle="$machine->name" />
++
++    <form method="POST" action="{{ route('admin.machines.update', $machine) }}" novalidate>
++        @csrf
++        @method('PUT')
++        @include('modules.machines.partials.form')
++    </form>
++</x-app-layout>
+diff --git a/resources/views/modules/machines/admin-machines-index.blade.php b/resources/views/modules/machines/admin-machines-index.blade.php
+index 81ad91b..7a8fb13 100644
+--- a/resources/views/modules/machines/admin-machines-index.blade.php
++++ b/resources/views/modules/machines/admin-machines-index.blade.php
+@@ -1,6 +1,9 @@
+-{{-- M1-1 Machine inventory · Member 1 · Eeshan. The list is built; add/edit/allocate come next (see the admin-machines-create stub). --}}
++{{-- M1-1 Machine inventory · Member 1 · Eeshan. List with filters; each machine opens its page (edit, allocate, token, retire). --}}
+ <x-app-layout title="Machines" :crumbs="['Machines']">
+     <x-ui.page-header eyebrow="M1-1" title="Machines" subtitle="Every machine Vendigo owns, who operates it, and how it is doing.">
++        <form method="POST" action="{{ route('admin.machines.offline-check') }}">@csrf
++            <x-ui.button type="submit" variant="secondary" icon="refresh">Run offline check</x-ui.button>
++        </form>
+         <x-ui.button :href="route('admin.machines.create')" icon="plus">Add machine</x-ui.button>
+     </x-ui.page-header>
+ 
+@@ -8,7 +11,7 @@
+         <x-ui.stat-tile label="Machines" :value="$totals['all']" icon="machine" />
+         <x-ui.stat-tile label="Active" :value="$totals['active']" icon="activity" />
+         <x-ui.stat-tile label="In Vendigo pool" :value="$totals['pool']" icon="pin" tone="info" />
+-        <x-ui.stat-tile label="Need attention" :value="$totals['attention']" icon="alert" tone="warn" />
++        <x-ui.stat-tile label="Need attention" :value="$totals['attention']" icon="alert" tone="warn" :hint="$totals['offline'].' offline'" />
+     </div>
+ 
+     <x-ui.filter-bar>
+@@ -37,11 +40,7 @@
+                 @php($fill = $m->stock_capacity ? round($m->stock_qty / $m->stock_capacity * 100) : null)
+                 <tr>
+                     <td data-label="Machine">
+-                        @if ($m->lifecycle !== \App\Enums\MachineLifecycle::Retired)
+-                            <a href="{{ route('finder.show', $m->code) }}" class="font-bold hover:text-brand">{{ $m->name }}</a>
+-                        @else
+-                            <span class="font-bold">{{ $m->name }}</span>
+-                        @endif
++                        <a href="{{ route('admin.machines.show', $m) }}" class="font-bold hover:text-brand">{{ $m->name }}</a>
+                         <p class="text-xs text-subtle">{{ $m->code }}@if ($m->model) · {{ $m->model }}@endif</p>
+                     </td>
+                     <td data-label="Location" class="max-w-xs text-sm text-muted">{{ $m->address }}</td>
+diff --git a/resources/views/modules/machines/admin-machines-show.blade.php b/resources/views/modules/machines/admin-machines-show.blade.php
+new file mode 100644
+index 0000000..a146a4e
+--- /dev/null
++++ b/resources/views/modules/machines/admin-machines-show.blade.php
+@@ -0,0 +1,156 @@
++{{--
++    M1-1 Machine page (admin) · Member 1 · Eeshan.
++    Left column is a live region (status, stock, allocation refresh on their own); the map and the
++    token box sit outside it, so a live refresh never hides a token that is shown only once.
++--}}
++@php
++    use App\Enums\AllocationStatus;
++    use App\Enums\MachineLifecycle;
++    $life = $machine->lifecycle;
++    $alloc = $machine->currentAllocation;
++    $fill = $machine->stock_capacity ? round($machine->stock_qty / $machine->stock_capacity * 100) : null;
++@endphp
++<x-app-layout :title="$machine->code.' · '.$machine->name" :crumbs="['Machines' => route('admin.machines.index'), $machine->code]">
++    <x-ui.page-header :eyebrow="'M1-1 · '.$machine->code" :title="$machine->name" :subtitle="$machine->address">
++        @if ($life !== MachineLifecycle::Retired)
++            <x-ui.button :href="route('admin.machines.edit', $machine)" variant="secondary" icon="pencil">Edit</x-ui.button>
++        @endif
++    </x-ui.page-header>
++
++    @if ($errors->has('machine'))
++        <x-ui.alert type="error" class="mb-6">{{ $errors->first('machine') }}</x-ui.alert>
++    @endif
++
++    <div class="grid gap-6 lg:grid-cols-5">
++        {{-- Live: refreshed when the machine, its stock or its status changes --}}
++        <div class="space-y-6 lg:col-span-3" data-live>
++            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
++                <div class="rounded-2xl border border-line bg-surface p-4">
++                    <p class="vnd-eyebrow">Lifecycle</p>
++                    <div class="mt-2"><x-ui.badge :status="$life" /></div>
++                </div>
++                <div class="rounded-2xl border border-line bg-surface p-4">
++                    <p class="vnd-eyebrow">Status</p>
++                    <div class="mt-2">@if ($machine->operational_status)<x-ui.badge :status="$machine->operational_status" dot />@else<span class="text-sm text-subtle">Not selling</span>@endif</div>
++                </div>
++                <div class="rounded-2xl border border-line bg-surface p-4">
++                    <p class="vnd-eyebrow">Stock</p>
++                    @if ($fill !== null)
++                        <p class="vnd-num mt-1 text-lg font-bold">{{ $machine->stock_qty }}<span class="text-sm text-muted">/{{ $machine->stock_capacity }}</span></p>
++                        <x-ui.progress :value="$machine->stock_qty" :max="$machine->stock_capacity" :low="round($machine->stock_capacity * 0.3)" />
++                    @else
++                        <p class="mt-2 text-sm text-subtle">No slots yet</p>
++                    @endif
++                </div>
++                <div class="rounded-2xl border border-line bg-surface p-4">
++                    <p class="vnd-eyebrow">Last report</p>
++                    <p class="mt-2 text-sm font-semibold">{{ $machine->last_reported_at?->diffForHumans() ?? 'Never' }}</p>
++                </div>
++            </div>
++
++            <x-ui.card title="Details">
++                <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
++                    <div><dt class="vnd-eyebrow">Code</dt><dd class="mt-1 font-mono font-bold">{{ $machine->code }}</dd></div>
++                    <div><dt class="vnd-eyebrow">Model</dt><dd class="mt-1">{{ $machine->model ?: '—' }}</dd></div>
++                    <div class="sm:col-span-2"><dt class="vnd-eyebrow">Address</dt><dd class="mt-1">{{ $machine->address ?: '—' }}</dd></div>
++                    <div><dt class="vnd-eyebrow">Contact</dt><dd class="mt-1">{{ $machine->contact_name ?: '—' }}@if ($machine->contact_phone)<span class="block text-muted">{{ $machine->contact_phone }}</span>@endif</dd></div>
++                    <div><dt class="vnd-eyebrow">Coordinates</dt><dd class="vnd-num mt-1">{{ $machine->lat !== null ? number_format($machine->lat, 6).', '.number_format($machine->lng, 6) : '—' }}</dd></div>
++                    <div><dt class="vnd-eyebrow">Operated by</dt><dd class="mt-1 font-semibold">{{ $machine->replenisher?->company_name ?? 'Vendigo pool' }}</dd></div>
++                    <div><dt class="vnd-eyebrow">Operator on site</dt><dd class="mt-1">{{ $machine->assignedOperator ? $machine->assignedOperator->name.' ('.$machine->assignedOperator->user_code.')' : '—' }}</dd></div>
++                </dl>
++            </x-ui.card>
++
++            <x-ui.card title="Allocation" subtitle="Which company holds the right to run this machine.">
++                @if ($life === MachineLifecycle::Available)
++                    <form method="POST" action="{{ route('admin.machines.allocate', $machine) }}" class="space-y-4">
++                        @csrf
++                        <p class="text-sm text-muted">This machine is in the Vendigo pool. Give it to a company directly (outside the application flow).</p>
++                        <x-ui.field label="Company" name="replenisher_id" required>
++                            <x-ui.select name="replenisher_id" :options="$companyOptions" :selected="old('replenisher_id')" placeholder="Choose an approved company" required />
++                        </x-ui.field>
++                        <label class="flex items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-sm">
++                            <input type="checkbox" name="fee_waived" value="1" @checked(old('fee_waived')) class="mt-0.5 rounded border-line bg-surface text-brand focus:ring-brand">
++                            <span><b>Waive the fee</b><span class="block text-xs text-muted">The machine starts selling at once. Otherwise it stays Reserved until the fee is paid.</span></span>
++                        </label>
++                        <x-ui.button type="submit" icon="building">Allocate machine</x-ui.button>
++                    </form>
++                @elseif ($alloc)
++                    <dl class="grid gap-4 text-sm sm:grid-cols-3">
++                        <div><dt class="vnd-eyebrow">Company</dt><dd class="mt-1 font-semibold">{{ $alloc->replenisher?->company_name ?? $machine->replenisher?->company_name }}</dd></div>
++                        <div><dt class="vnd-eyebrow">Status</dt><dd class="mt-1"><x-ui.badge :status="$alloc->status" dot /></dd></div>
++                        <div><dt class="vnd-eyebrow">Valid until</dt><dd class="mt-1">{{ $alloc->valid_until?->format('d M Y') ?? 'Starts when paid' }}@if ($alloc->fee_waived)<span class="block text-xs text-muted">Fee waived</span>@endif</dd></div>
++                    </dl>
++                    @if ($life === MachineLifecycle::Reserved && $alloc->status === AllocationStatus::PendingPayment && ! $alloc->application_id)
++                        <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
++                            <p class="flex-1 text-xs text-muted">Not paid yet. Release it if the company no longer wants it.</p>
++                            <x-ui.button size="sm" variant="outline" x-on:click.prevent="$dispatch('open-modal', 'release-{{ $machine->id }}')">Release to pool</x-ui.button>
++                        </div>
++                    @endif
++                @else
++                    <p class="text-sm text-muted">No allocation on record.</p>
++                @endif
++
++                @if ($allocations->count() > 1)
++                    <details class="mt-4 border-t border-line pt-3 text-sm">
++                        <summary class="cursor-pointer text-xs font-bold uppercase tracking-wide text-subtle">Earlier allocations</summary>
++                        <ul class="mt-2 space-y-1.5">
++                            @foreach ($allocations->skip(1) as $a)
++                                <li class="flex justify-between gap-3"><span>{{ $a->replenisher?->company_name }}</span><span class="text-muted">{{ $a->status->label() }} · {{ $a->created_at->format('d M Y') }}</span></li>
++                            @endforeach
++                        </ul>
++                    </details>
++                @endif
++            </x-ui.card>
++        </div>
++
++        {{-- Not live: the map updates itself and the token is shown only once --}}
++        <div class="space-y-6 lg:col-span-2">
++            <x-ui.card title="On the map" :subtitle="$life === MachineLifecycle::Retired ? 'Retired machines are hidden from the public map.' : 'Exactly where the pin is saved.'">
++                <x-map.location-picker :lat="$machine->lat" :lng="$machine->lng" readonly height="16rem" />
++            </x-ui.card>
++
++            @if ($life !== MachineLifecycle::Retired)
++                <x-ui.card title="Machine API token" subtitle="The machine sends it as the X-Machine-Token header to report stock and heartbeats.">
++                    @if ($token)
++                        <div x-data="{ copied: false }" class="space-y-2">
++                            <x-ui.alert type="warning">Copy it now. It is shown only once; we keep only a hash.</x-ui.alert>
++                            <div class="flex gap-2">
++                                <input type="text" readonly value="{{ $token }}" x-ref="token" x-on:focus="$el.select()" aria-label="New API token"
++                                       class="block w-full min-w-0 rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-xs text-brand">
++                                <x-ui.button type="button" size="sm" variant="secondary" x-on:click="navigator.clipboard?.writeText($refs.token.value); copied = true">
++                                    <span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
++                                </x-ui.button>
++                            </div>
++                        </div>
++                    @else
++                        <p class="text-sm text-muted">{{ $machine->api_token_hash ? 'A token is set. Make a new one if it was lost or leaked; the old one stops working.' : 'No token yet.' }}</p>
++                    @endif
++                    <x-ui.button size="sm" variant="secondary" icon="refresh" class="mt-4" x-on:click.prevent="$dispatch('open-modal', 'token-{{ $machine->id }}')">
++                        {{ $machine->api_token_hash ? 'Regenerate token' : 'Create token' }}
++                    </x-ui.button>
++                </x-ui.card>
++            @endif
++
++            <x-ui.card title="{{ $life === MachineLifecycle::Retired ? 'Retired' : 'Retire machine' }}">
++                @if ($life === MachineLifecycle::Retired)
++                    <p class="text-sm text-muted">This machine is out of service and hidden from the map. Put it back in the pool if it returns.</p>
++                    <form method="POST" action="{{ route('admin.machines.restore', $machine) }}" class="mt-4">@csrf
++                        <x-ui.button type="submit" size="sm" icon="refresh">Return to pool</x-ui.button>
++                    </form>
++                @elseif (in_array($life, [MachineLifecycle::Available, MachineLifecycle::Suspended], true))
++                    <p class="text-sm text-muted">Takes the machine off the map for good{{ $life === MachineLifecycle::Suspended ? ' and ends the company\'s allocation' : '' }}. Its history is kept.</p>
++                    <x-ui.button size="sm" variant="danger" icon="trash" class="mt-4" x-on:click.prevent="$dispatch('open-modal', 'retire-{{ $machine->id }}')">Retire</x-ui.button>
++                @else
++                    <p class="text-sm text-muted">A {{ strtolower($life->label()) }} machine cannot be retired. Suspend it (Allocations) or release it first.</p>
++                @endif
++            </x-ui.card>
++        </div>
++    </div>
++
++    <x-ui.confirm-dialog name="retire-{{ $machine->id }}" :action="route('admin.machines.retire', $machine)"
++        title="Retire {{ $machine->code }}?" message="It disappears from the public map and stops accepting reports." confirm="Retire" />
++    <x-ui.confirm-dialog name="token-{{ $machine->id }}" :action="route('admin.machines.token', $machine)" variant="primary"
++        title="New API token?" message="The machine must be updated with the new token. The current token stops working immediately." confirm="Create token" />
++    <x-ui.confirm-dialog name="release-{{ $machine->id }}" :action="route('admin.machines.release', $machine)"
++        title="Release {{ $machine->code }}?" message="The unpaid allocation ends and the machine returns to the Vendigo pool." confirm="Release" />
++</x-app-layout>
+diff --git a/resources/views/modules/machines/company-machines-index.blade.php b/resources/views/modules/machines/company-machines-index.blade.php
+index b2cbabe..0f28fec 100644
+--- a/resources/views/modules/machines/company-machines-index.blade.php
++++ b/resources/views/modules/machines/company-machines-index.blade.php
+@@ -1,4 +1,4 @@
+-{{-- M1-1 My machines · Member 1 · Eeshan. List built by the skeleton; add detail edits and allocation requests. --}}
++{{-- M1-1 My machines · Member 1 · Eeshan. Only this company's machines (tenant scope + explicit filter). Reserved machines show their lifecycle until paid. --}}
+ <x-app-layout title="My machines" :crumbs="['My machines']">
+     <x-ui.page-header eyebrow="M1-1" title="My machines" subtitle="Machines Vendigo has leased to your company." />
+ 
+@@ -16,7 +16,7 @@
+                 <tr>
+                     <td data-label="Machine"><a href="{{ route('finder.show', $m->code) }}" class="font-bold hover:text-brand">{{ $m->name }}</a><p class="text-xs text-subtle">{{ $m->code }} · {{ $m->model }}</p></td>
+                     <td data-label="Location" class="max-w-xs text-sm text-muted">{{ $m->address }}</td>
+-                    <td data-label="Status"><x-ui.badge :status="$m->operational_status" dot /></td>
++                    <td data-label="Status">@if ($m->operational_status)<x-ui.badge :status="$m->operational_status" dot />@else<x-ui.badge :status="$m->lifecycle" />@endif</td>
+                     <td data-label="Stock" class="min-w-32">
+                         @if ($m->stock_capacity)
+                             <div class="mb-1 text-xs text-muted">{{ $m->stock_qty }}/{{ $m->stock_capacity }} units</div>
+diff --git a/resources/views/modules/machines/partials/form.blade.php b/resources/views/modules/machines/partials/form.blade.php
+new file mode 100644
+index 0000000..170b997
+--- /dev/null
++++ b/resources/views/modules/machines/partials/form.blade.php
+@@ -0,0 +1,34 @@
++{{-- M1-1 · Machine form shared by Add and Edit. Needs $machine (new Machine on Add). --}}
++@php($editing = $machine->exists)
++<div class="grid gap-6 lg:grid-cols-5">
++    <x-ui.card class="lg:col-span-2" title="Machine details" :subtitle="$editing ? $machine->code : 'The code (VND-0001, …) is given automatically when you save.'">
++        <div class="space-y-4">
++            <x-ui.field label="Name" name="name" hint="Shown on the public map, e.g. the building or campus." required>
++                <x-ui.input name="name" :value="old('name', $machine->name)" maxlength="120" required placeholder="BRAC University - Merul Badda Campus" />
++            </x-ui.field>
++            <x-ui.field label="Model" name="model">
++                <x-ui.input name="model" :value="old('model', $machine->model)" maxlength="60" placeholder="VM-350" />
++            </x-ui.field>
++            <x-ui.field label="Address" name="address" hint="Filled from the map when you pick a point; you can edit it." required>
++                <x-ui.textarea name="address" rows="2" maxlength="255" required>{{ old('address', $machine->address) }}</x-ui.textarea>
++            </x-ui.field>
++            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
++                <x-ui.field label="Contact person" name="contact_name">
++                    <x-ui.input name="contact_name" :value="old('contact_name', $machine->contact_name)" maxlength="120" />
++                </x-ui.field>
++                <x-ui.field label="Contact phone" name="contact_phone">
++                    <x-ui.input name="contact_phone" type="tel" :value="old('contact_phone', $machine->contact_phone)" maxlength="30" placeholder="01700000000" />
++                </x-ui.field>
++            </div>
++        </div>
++    </x-ui.card>
++
++    <x-ui.card class="lg:col-span-3" title="Location" subtitle="Click the map where the machine stands, drag the pin, or search an address.">
++        <x-map.location-picker :lat="old('lat', $machine->lat)" :lng="old('lng', $machine->lng)" address-input="address" height="24rem" />
++    </x-ui.card>
++</div>
++
++<div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
++    <x-ui.button :href="$editing ? route('admin.machines.show', $machine) : route('admin.machines.index')" variant="ghost">Cancel</x-ui.button>
++    <x-ui.button type="submit" :icon="$editing ? 'check' : 'plus'">{{ $editing ? 'Save changes' : 'Add machine' }}</x-ui.button>
++</div>
+diff --git a/routes/modules/machines.php b/routes/modules/machines.php
+index 40147c0..48e5cd6 100644
+--- a/routes/modules/machines.php
++++ b/routes/modules/machines.php
+@@ -11,6 +11,16 @@
+ Areas::admin(function () {
+     Route::get('/machines', [AdminMachineController::class, 'index'])->name('machines.index');
+     Route::get('/machines/create', [AdminMachineController::class, 'create'])->name('machines.create');
++    Route::post('/machines', [AdminMachineController::class, 'store'])->name('machines.store');
++    Route::post('/machines/offline-check', [AdminMachineController::class, 'offlineCheck'])->name('machines.offline-check');
++    Route::get('/machines/{machine}', [AdminMachineController::class, 'show'])->name('machines.show');
++    Route::get('/machines/{machine}/edit', [AdminMachineController::class, 'edit'])->name('machines.edit');
++    Route::put('/machines/{machine}', [AdminMachineController::class, 'update'])->name('machines.update');
++    Route::post('/machines/{machine}/retire', [AdminMachineController::class, 'retire'])->name('machines.retire');
++    Route::post('/machines/{machine}/restore', [AdminMachineController::class, 'restore'])->name('machines.restore');
++    Route::post('/machines/{machine}/allocate', [AdminMachineController::class, 'allocate'])->name('machines.allocate');
++    Route::post('/machines/{machine}/release', [AdminMachineController::class, 'release'])->name('machines.release');
++    Route::post('/machines/{machine}/token', [AdminMachineController::class, 'regenerateToken'])->name('machines.token');
+ });
+ 
+ Areas::company(function () {
+diff --git a/tests/Feature/Machines/MachineAllocationTest.php b/tests/Feature/Machines/MachineAllocationTest.php
+new file mode 100644
+index 0000000..31c43c6
+--- /dev/null
++++ b/tests/Feature/Machines/MachineAllocationTest.php
+@@ -0,0 +1,87 @@
++<?php
++
++use App\Enums\AllocationStatus;
++use App\Enums\MachineLifecycle;
++use App\Enums\OperationalStatus;
++use App\Enums\ReplenisherStatus;
++use App\Models\Machine;
++use App\Models\MachineAllocation;
++use App\Models\User;
++
++/** M1-1 Allocation (admin gives a pool machine to a company) and "My machines" tenancy · Member 1 · Eeshan */
++beforeEach(function () {
++    $this->admin = User::factory()->admin()->create();
++    $this->owner = User::factory()->replenisher()->create();
++    $this->company = $this->owner->ownedReplenisher;
++});
++
++test('allocating without a waiver reserves the machine until the fee is paid', function () {
++    $machine = Machine::factory()->available()->create();
++
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $machine), ['replenisher_id' => $this->company->id])
++        ->assertRedirect()->assertSessionHasNoErrors();
++
++    $allocation = MachineAllocation::withoutTenancy()->where('machine_id', $machine->id)->firstOrFail();
++    expect($machine->refresh())->lifecycle->toBe(MachineLifecycle::Reserved)->replenisher_id->toBe($this->company->id)->operational_status->toBeNull()
++        ->and($allocation)->status->toBe(AllocationStatus::PendingPayment)->fee_waived->toBeFalse()->valid_until->toBeNull();
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.allocated', 'subject_id' => $machine->id]);
++    expect($this->owner->notifications()->where('data->type', 'machine.allocated')->exists())->toBeTrue();
++
++    // BR-4: a reserved machine does not sell.
++    $this->postJson("/api/v1/machines/{$machine->code}/purchase", ['slot_code' => 'A1'], ['X-Simulator-Key' => config('vendigo.simulator.key')])->assertStatus(423);
++});
++
++test('allocating with the fee waived makes the machine active at once for the authority period', function () {
++    $machine = Machine::factory()->available()->create();
++
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $machine), ['replenisher_id' => $this->company->id, 'fee_waived' => '1']);
++
++    $allocation = MachineAllocation::withoutTenancy()->where('machine_id', $machine->id)->firstOrFail();
++    expect($machine->refresh())->lifecycle->toBe(MachineLifecycle::Active)->operational_status->toBe(OperationalStatus::Normal)
++        ->and($allocation)->status->toBe(AllocationStatus::Active)->fee_waived->toBeTrue()
++        ->and($allocation->valid_until->isSameDay(now()->addMonths(12)))->toBeTrue();
++});
++
++test('only approved companies and only pool machines can be allocated', function () {
++    $pending = User::factory()->replenisher(ReplenisherStatus::Pending)->create()->ownedReplenisher;
++    $pool = Machine::factory()->available()->create();
++    $taken = Machine::factory()->active($this->company)->create();
++
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $pool), ['replenisher_id' => $pending->id])->assertSessionHasErrors('replenisher_id');
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $taken), ['replenisher_id' => $this->company->id])->assertSessionHasErrors('replenisher_id');
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $pool), [])->assertSessionHasErrors('replenisher_id');
++
++    expect(MachineAllocation::withoutTenancy()->count())->toBe(0)->and($pool->refresh()->lifecycle)->toBe(MachineLifecycle::Available);
++});
++
++test('an unpaid manual allocation can be released back to the pool', function () {
++    $machine = Machine::factory()->available()->create();
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $machine), ['replenisher_id' => $this->company->id]);
++
++    $this->actingAs($this->admin)->post(route('admin.machines.release', $machine))->assertSessionHasNoErrors();
++
++    expect($machine->refresh())->lifecycle->toBe(MachineLifecycle::Available)->replenisher_id->toBeNull()
++        ->and(MachineAllocation::withoutTenancy()->first()->status)->toBe(AllocationStatus::Ended);
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.allocation_released']);
++});
++
++test('an active machine cannot be released', function () {
++    $machine = Machine::factory()->available()->create();
++    $this->actingAs($this->admin)->post(route('admin.machines.allocate', $machine), ['replenisher_id' => $this->company->id, 'fee_waived' => '1']);
++
++    $this->actingAs($this->admin)->post(route('admin.machines.release', $machine))->assertSessionHasErrors('machine');
++
++    expect($machine->refresh()->lifecycle)->toBe(MachineLifecycle::Active);
++});
++
++test("a replenisher's My machines never lists another company's machine", function () {
++    $other = User::factory()->replenisher()->create()->ownedReplenisher;
++    Machine::factory()->active($this->company)->create(['name' => 'Ours Gulshan']);
++    Machine::factory()->reserved($this->company)->create(['name' => 'Ours Reserved']);
++    Machine::factory()->active($other)->create(['name' => 'Theirs Banani']);
++    Machine::factory()->available()->create(['name' => 'Pool Mirpur']);
++
++    $this->actingAs($this->owner)->get(route('company.machines.index'))->assertOk()
++        ->assertSee('Ours Gulshan')->assertSee('Ours Reserved')->assertSee('Reserved')
++        ->assertDontSee('Theirs Banani')->assertDontSee('Pool Mirpur');
++});
+diff --git a/tests/Feature/Machines/MachineInventoryTest.php b/tests/Feature/Machines/MachineInventoryTest.php
+new file mode 100644
+index 0000000..e1e0f25
+--- /dev/null
++++ b/tests/Feature/Machines/MachineInventoryTest.php
+@@ -0,0 +1,157 @@
++<?php
++
++use App\Enums\AllocationStatus;
++use App\Enums\MachineLifecycle;
++use App\Events\MachineUpdated;
++use App\Models\AuditLog;
++use App\Models\Machine;
++use App\Models\MachineAllocation;
++use App\Models\User;
++use Illuminate\Support\Facades\Event;
++
++/** M1-1 Machine inventory and location (admin) · Member 1 · Eeshan */
++function m1Admin(): User
++{
++    return User::factory()->admin()->create();
++}
++
++function m1MachineForm(array $overrides = []): array
++{
++    return array_merge([
++        'name' => 'BRAC University - Merul Badda Campus',
++        'model' => 'VM-350',
++        'address' => 'Kha 224, Progati Sarani, Merul Badda, Dhaka 1212',
++        'contact_name' => 'Rafiq Hasan',
++        'contact_phone' => '01711000000',
++        'lat' => '23.7730123',
++        'lng' => '90.4248456',
++    ], $overrides);
++}
++
++test('the add-machine page shows the map picker instead of the stub', function () {
++    $this->actingAs(m1Admin())->get(route('admin.machines.create'))->assertOk()
++        ->assertDontSee('Not built yet')->assertSee('locationPicker', false)->assertSee('name="lat"', false)->assertSee('name="lng"', false);
++});
++
++test('an admin adds a machine: next code, the pin is saved at the clicked coordinates, token shown once', function () {
++    Event::fake([MachineUpdated::class]);
++    Machine::factory()->create(['code' => 'VND-0041']);
++    Machine::factory()->retired()->create(['code' => 'VND-0042'])->delete(); // codes are never reused
++
++    $response = $this->actingAs(m1Admin())->post(route('admin.machines.store'), m1MachineForm());
++
++    $machine = Machine::where('code', 'VND-0043')->firstOrFail();
++    $response->assertRedirect(route('admin.machines.show', $machine))->assertSessionHas('machine_token');
++
++    expect($machine->lat)->toBe(23.7730123)->and($machine->lng)->toBe(90.4248456)
++        ->and($machine->lifecycle)->toBe(MachineLifecycle::Available)
++        ->and($machine->replenisher_id)->toBeNull()
++        ->and($machine->api_token_hash)->toBe(hash('sha256', session('machine_token')));
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.created', 'subject_id' => $machine->id]);
++    Event::assertDispatched(MachineUpdated::class, fn ($e) => $e->machine->is($machine));
++
++    // Shown once: the next page view no longer has it.
++    $this->get(route('admin.machines.show', $machine))->assertOk()->assertDontSee(session('machine_token'));
++});
++
++test('the location is required and must be real coordinates', function () {
++    $admin = m1Admin();
++
++    $this->actingAs($admin)->post(route('admin.machines.store'), m1MachineForm(['lat' => '', 'lng' => '']))
++        ->assertSessionHasErrors(['lat' => 'Pick the machine\'s location on the map (or type the latitude).', 'lng']);
++    $this->actingAs($admin)->post(route('admin.machines.store'), m1MachineForm(['lat' => '123', 'lng' => 'east']))->assertSessionHasErrors(['lat', 'lng']);
++    $this->actingAs($admin)->post(route('admin.machines.store'), m1MachineForm(['name' => '', 'address' => '']))->assertSessionHasErrors(['name', 'address']);
++
++    expect(Machine::count())->toBe(0);
++});
++
++test('an admin edits a machine and moves its pin; the change is audited with before and after', function () {
++    Event::fake([MachineUpdated::class]);
++    $machine = Machine::factory()->create(['name' => 'Old name', 'lat' => 23.7, 'lng' => 90.4]);
++
++    $this->actingAs(m1Admin())->put(route('admin.machines.update', $machine), m1MachineForm(['name' => 'New name', 'lat' => '23.8123456', 'lng' => '90.3654321']))
++        ->assertRedirect(route('admin.machines.show', $machine));
++
++    expect($machine->refresh())->name->toBe('New name')->lat->toBe(23.8123456)->lng->toBe(90.3654321);
++    $log = AuditLog::where('action', 'machine.updated')->firstOrFail();
++    expect($log->meta['before']['name'])->toBe('Old name')->and($log->meta['after']['name'])->toBe('New name');
++    Event::assertDispatched(MachineUpdated::class);
++});
++
++test('a retired machine disappears from the finder and the public map', function () {
++    $machine = Machine::factory()->create(['code' => 'VND-0500', 'name' => 'Retire Me Kiosk']);
++    $this->getJson(route('api.public.machines'))->assertJsonFragment(['code' => 'VND-0500']);
++
++    $this->actingAs(m1Admin())->post(route('admin.machines.retire', $machine))->assertRedirect()->assertSessionHas('success');
++
++    expect($machine->refresh()->lifecycle)->toBe(MachineLifecycle::Retired);
++    auth()->logout();
++    $this->getJson(route('api.public.machines'))->assertJsonMissing(['code' => 'VND-0500']);
++    $this->get(route('finder.show', 'VND-0500'))->assertNotFound();
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.retired', 'subject_id' => $machine->id]);
++});
++
++test('an active machine cannot be retired; a suspended one can and its allocation ends', function () {
++    $company = User::factory()->replenisher()->create()->ownedReplenisher;
++    $active = Machine::factory()->active($company)->create();
++    $suspended = Machine::factory()->suspended($company)->create();
++    $allocation = MachineAllocation::factory()->create(['machine_id' => $suspended->id, 'replenisher_id' => $company->id, 'status' => AllocationStatus::Suspended]);
++    $admin = m1Admin();
++
++    $this->actingAs($admin)->post(route('admin.machines.retire', $active))->assertSessionHasErrors('machine');
++    expect($active->refresh()->lifecycle)->toBe(MachineLifecycle::Active);
++
++    $this->actingAs($admin)->post(route('admin.machines.retire', $suspended))->assertSessionHasNoErrors();
++    expect($suspended->refresh())->lifecycle->toBe(MachineLifecycle::Retired)->replenisher_id->toBeNull()
++        ->and($allocation->refresh()->status)->toBe(AllocationStatus::Ended);
++});
++
++test('a retired machine can be returned to the pool', function () {
++    $machine = Machine::factory()->retired()->create();
++
++    $this->actingAs(m1Admin())->post(route('admin.machines.restore', $machine))->assertSessionHasNoErrors();
++
++    expect($machine->refresh()->lifecycle)->toBe(MachineLifecycle::Available);
++});
++
++test('regenerating the API token makes the old one stop working', function () {
++    $machine = Machine::factory()->active()->create(['code' => 'VND-0600']);
++    $old = $machine->issueApiToken();
++    $this->postJson('/api/v1/machines/VND-0600/heartbeat', [], ['X-Machine-Token' => $old])->assertOk();
++
++    $this->actingAs(m1Admin())->post(route('admin.machines.token', $machine))->assertSessionHas('machine_token');
++    $new = session('machine_token');
++
++    $this->postJson('/api/v1/machines/VND-0600/heartbeat', [], ['X-Machine-Token' => $old])->assertUnauthorized();
++    $this->postJson('/api/v1/machines/VND-0600/heartbeat', [], ['X-Machine-Token' => $new])->assertOk();
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.token_regenerated', 'subject_id' => $machine->id]);
++});
++
++test('the machine page shows details, the map and the actions', function () {
++    $machine = Machine::factory()->create(['name' => 'Detail Page Kiosk', 'contact_name' => 'Nusrat Jahan']);
++
++    $this->actingAs(m1Admin())->get(route('admin.machines.show', $machine))->assertOk()
++        ->assertSee('Detail Page Kiosk')->assertSee('Nusrat Jahan')->assertSee('Allocate machine')->assertSee('Create token')
++        ->assertSee('data-no-live', false)->assertSee('data-live', false);
++});
++
++test('only admins add, edit, retire or allocate machines', function () {
++    $machine = Machine::factory()->create();
++    $company = User::factory()->replenisher()->create();
++    $operator = User::factory()->operator($company->ownedReplenisher)->create();
++
++    // Company users are stopped either by the role check (403) or, for URLs with a machine in them, by the
++    // tenant scope first (404: a machine outside your company does not exist for you). Both refuse.
++    $refused = fn ($response) => expect($response->status())->toBeIn([403, 404]);
++
++    foreach ([$company, $operator] as $user) {
++        $this->actingAs($user)->get(route('admin.machines.create'))->assertForbidden();
++        $this->actingAs($user)->post(route('admin.machines.store'), m1MachineForm())->assertForbidden();
++        $refused($this->actingAs($user)->put(route('admin.machines.update', $machine), m1MachineForm()));
++        $refused($this->actingAs($user)->post(route('admin.machines.retire', $machine)));
++        $refused($this->actingAs($user)->post(route('admin.machines.allocate', $machine), ['replenisher_id' => $company->companyId()]));
++        $refused($this->actingAs($user)->post(route('admin.machines.token', $machine)));
++    }
++
++    expect(Machine::withoutTenancy()->count())->toBe(1)->and(Machine::withoutTenancy()->find($machine->id)->lifecycle)->toBe(MachineLifecycle::Available);
++});
+diff --git a/tests/Feature/Machines/OfflineDetectionTest.php b/tests/Feature/Machines/OfflineDetectionTest.php
+new file mode 100644
+index 0000000..4975bc9
+--- /dev/null
++++ b/tests/Feature/Machines/OfflineDetectionTest.php
+@@ -0,0 +1,130 @@
++<?php
++
++use App\Enums\OperationalStatus;
++use App\Enums\UserStatus;
++use App\Events\MachineUpdated;
++use App\Models\Machine;
++use App\Models\User;
++use App\Services\SettingsService;
++use Illuminate\Support\Facades\Event;
++
++/** Offline detection (assignment Module 2) · Member 1 · Eeshan */
++beforeEach(function () {
++    $this->owner = User::factory()->replenisher()->create();
++    $this->company = $this->owner->ownedReplenisher;
++    app(SettingsService::class)->set('offline_after_hours', 24); // platform N
++});
++
++function m1Notified(User $user, string $type = 'machine.offline'): int
++{
++    return $user->notifications()->where('data->type', $type)->count();
++}
++
++test('a machine silent for more than N hours goes offline once: owner and operators notified, map told', function () {
++    Event::fake([MachineUpdated::class]);
++    $operator = User::factory()->operator($this->company)->create();
++    $machine = Machine::factory()->active($this->company)->create(['last_reported_at' => now()->subHours(25)]);
++
++    $this->artisan('machines:detect-offline')->assertSuccessful()->expectsOutputToContain('1 machine(s) went offline');
++    $this->artisan('machines:detect-offline')->assertSuccessful()->expectsOutputToContain('0 machine(s) went offline');
++
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Offline)
++        ->and(m1Notified($this->owner))->toBe(1)      // not repeated every minute
++        ->and(m1Notified($operator))->toBe(1);
++    Event::assertDispatchedTimes(MachineUpdated::class, 1);
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.offline', 'subject_id' => $machine->id]);
++});
++
++test('a machine that reported recently, or never reported yet, stays as it is', function () {
++    $recent = Machine::factory()->active($this->company)->create(['last_reported_at' => now()->subHours(23)]);
++    $fresh = Machine::factory()->active($this->company)->create(['last_reported_at' => null]);
++
++    $this->artisan('machines:detect-offline');
++
++    expect($recent->refresh()->operational_status)->toBe(OperationalStatus::Normal)
++        ->and($fresh->refresh()->operational_status)->toBe(OperationalStatus::Normal)
++        ->and(m1Notified($this->owner))->toBe(0);
++});
++
++test('only selling machines are checked (reserved, suspended and pool machines are ignored)', function () {
++    $reserved = Machine::factory()->reserved($this->company)->create(['last_reported_at' => now()->subDays(5)]);
++    $suspended = Machine::factory()->suspended($this->company)->create(['last_reported_at' => now()->subDays(5)]);
++
++    $this->artisan('machines:detect-offline')->expectsOutputToContain('0 machine(s) went offline');
++
++    expect($reserved->refresh()->operational_status)->toBeNull()->and($suspended->refresh()->operational_status)->toBeNull();
++});
++
++test('N comes from the company setting first, then the platform setting', function () {
++    app(SettingsService::class)->set('offline_after_hours', 2, $this->company->id); // this company: 2 hours
++    $other = User::factory()->replenisher()->create()->ownedReplenisher;
++    $ours = Machine::factory()->active($this->company)->create(['last_reported_at' => now()->subHours(3)]);
++    $theirs = Machine::factory()->active($other)->create(['last_reported_at' => now()->subHours(3)]);
++
++    $this->artisan('machines:detect-offline');
++
++    expect($ours->refresh()->operational_status)->toBe(OperationalStatus::Offline)
++        ->and($theirs->refresh()->operational_status)->toBe(OperationalStatus::Normal); // platform N = 24
++});
++
++test('the assigned operator is told; without one, every active operator of the company is', function () {
++    $assigned = User::factory()->operator($this->company)->create();
++    $colleague = User::factory()->operator($this->company)->create();
++    $inactive = User::factory()->operator($this->company)->create(['status' => UserStatus::Inactive]);
++    Machine::factory()->active($this->company)->create(['assigned_operator_id' => $assigned->id, 'last_reported_at' => now()->subDays(2)]);
++
++    $this->artisan('machines:detect-offline');
++    expect(m1Notified($assigned))->toBe(1)->and(m1Notified($colleague))->toBe(0);
++
++    Machine::factory()->active($this->company)->create(['assigned_operator_id' => null, 'last_reported_at' => now()->subDays(2)]);
++    $this->artisan('machines:detect-offline');
++    expect(m1Notified($assigned))->toBe(2)->and(m1Notified($colleague))->toBe(1)->and(m1Notified($inactive))->toBe(0);
++});
++
++test('an offline machine that reports again comes back online', function () {
++    $machine = Machine::factory()->active($this->company)->create(['code' => 'VND-0900', 'last_reported_at' => now()->subHours(30)]);
++    $this->artisan('machines:detect-offline');
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Offline);
++
++    // A sale or stock report only touches last_reported_at; the next check (within a minute) restores it.
++    $machine->forceFill(['last_reported_at' => now()])->save();
++    $this->artisan('machines:detect-offline')->expectsOutputToContain('1 came back online');
++
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Normal);
++    $this->assertDatabaseHas('audit_logs', ['action' => 'machine.back_online', 'subject_id' => $machine->id]);
++
++    // The heartbeat endpoint brings it back immediately too.
++    $machine->forceFill(['last_reported_at' => now()->subHours(30)])->save();
++    $this->artisan('machines:detect-offline');
++    $this->postJson('/api/v1/machines/VND-0900/heartbeat', [], ['X-Machine-Token' => $machine->issueApiToken()])->assertOk();
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Normal);
++});
++
++test('--now lets a demo time-travel without editing the database', function () {
++    $machine = Machine::factory()->active($this->company)->create(['last_reported_at' => now()->subHours(1)]);
++
++    $this->artisan('machines:detect-offline', ['--now' => now()->addDays(2)->toDateTimeString()])->expectsOutputToContain('1 machine(s) went offline');
++
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Offline);
++});
++
++test('an admin can run the check from the Machines page; nobody else can', function () {
++    $machine = Machine::factory()->active($this->company)->create(['code' => 'VND-0901', 'last_reported_at' => now()->subDays(3)]);
++
++    $this->actingAs($this->owner)->post(route('admin.machines.offline-check'))->assertForbidden();
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Normal);
++
++    $this->actingAs(User::factory()->admin()->create())->post(route('admin.machines.offline-check'))
++        ->assertRedirect()->assertSessionHas('success', '1 went offline (VND-0901).');
++    expect($machine->refresh()->operational_status)->toBe(OperationalStatus::Offline);
++});
++
++test('offline machines show as Offline on the admin list, the status page and My machines', function () {
++    Machine::factory()->active($this->company)->create(['name' => 'Silent Kiosk', 'last_reported_at' => now()->subDays(2)]);
++    $this->artisan('machines:detect-offline');
++    $admin = User::factory()->admin()->create();
++
++    $this->actingAs($admin)->get(route('admin.machines.index', ['status' => 'offline']))->assertOk()->assertSee('Silent Kiosk')->assertSee('1 offline');
++    $this->actingAs($admin)->get(route('admin.status.index', ['status' => 'offline']))->assertOk()->assertSee('Silent Kiosk');
++    $this->actingAs($this->owner)->get(route('company.machines.index', ['status' => 'offline']))->assertOk()->assertSee('Silent Kiosk')->assertSee('Offline');
++});
+diff --git a/tests/Feature/Skeleton/StubPagesTest.php b/tests/Feature/Skeleton/StubPagesTest.php
+index 4f0eb5e..eb26fa2 100644
+--- a/tests/Feature/Skeleton/StubPagesTest.php
++++ b/tests/Feature/Skeleton/StubPagesTest.php
+@@ -27,7 +27,6 @@ function actorFor(string $area): ?User
+ 
+     $request->get(route($route))->assertOk()->assertSee('Not built yet');
+ })->with([
+-    ['admin.machines.create', 'admin'],
+     ['account.faults.index', 'account'],
+     ['register.replenisher', 'public'],
+     ['account.applications.index', 'account'],
