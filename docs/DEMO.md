@@ -2,6 +2,8 @@
 
 How to run Vendigo for a live demo on one laptop, what to click, and the logins. Everything here is dev/demo data.
 
+**Letting an AI set it up for you:** point your assistant (Claude Code) at [DEMO_SETUP_FOR_AI.md](DEMO_SETUP_FOR_AI.md). It is an exact step-by-step runbook that keeps your data safe and verifies the result.
+
 ## 1. Before the demo (5 minutes)
 
 1. **Start MySQL** (the `MySQL80` Windows service or XAMPP). Your data lives in the local `vendigo` database and survives restarts.
