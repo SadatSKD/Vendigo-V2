@@ -1,0 +1,30 @@
+{
+  "_readme": "Extra demo products for the applicant companies, so the admin catalog is not empty. Images: every product with a file public/images/products/{sku}.svg gets it as image_path; company logos come from public/images/brands/{key}.svg. Swap image_path for a Cloudinary id (cld:folder/name) or a URL any time.",
+  "products": {
+    "bengal": [
+      { "sku": "BGL-MNG", "name": "Mango Nectar 200ml", "brand": "Bengal Fresh", "category": "Drinks", "price": 30 },
+      { "sku": "BGL-LMN", "name": "Lemon Fizz 250ml", "brand": "Bengal Fresh", "category": "Drinks", "price": 28 },
+      { "sku": "BGL-ORG", "name": "Orange Sparkle Can", "brand": "Bengal Fresh", "category": "Drinks", "price": 45 }
+    ],
+    "freshbite": [
+      { "sku": "FRB-CHP", "name": "Salted Potato Chips", "brand": "FreshBite", "category": "Snacks", "price": 25 },
+      { "sku": "FRB-BIS", "name": "Butter Biscuit", "brand": "FreshBite", "category": "Biscuits", "price": 20 },
+      { "sku": "FRB-CHC", "name": "Dark Chocolate Bar", "brand": "FreshBite", "category": "Chocolate", "price": 60 }
+    ],
+    "dhakadairy": [
+      { "sku": "DDY-MLK", "name": "Full Cream Milk 250ml", "brand": "DD Dairy", "category": "Dairy", "price": 35 },
+      { "sku": "DDY-YGT", "name": "Sweet Yoghurt Cup", "brand": "DD Dairy", "category": "Dairy", "price": 30 },
+      { "sku": "DDY-LSI", "name": "Mango Lassi 250ml", "brand": "DD Dairy", "category": "Dairy", "price": 40 }
+    ],
+    "quickmunch": [
+      { "sku": "QKM-NDL", "name": "Chicken Noodles Cup", "brand": "QuickMunch", "category": "Snacks", "price": 55 },
+      { "sku": "QKM-CHP", "name": "Spicy Chanachur", "brand": "QuickMunch", "category": "Snacks", "price": 20 },
+      { "sku": "QKM-BIS", "name": "Cream Sandwich Biscuit", "brand": "QuickMunch", "category": "Biscuits", "price": 25 }
+    ],
+    "sunrise": [
+      { "sku": "SUN-JCE", "name": "Orange Juice 250ml", "brand": "Sunrise", "category": "Drinks", "price": 35 },
+      { "sku": "SUN-WTR", "name": "Pure Water 1L", "brand": "Sunrise", "category": "Water", "price": 25 },
+      { "sku": "SUN-ENR", "name": "Boost Energy Can", "brand": "Sunrise", "category": "Drinks", "price": 65 }
+    ]
+  }
+}

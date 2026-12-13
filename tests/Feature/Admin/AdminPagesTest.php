@@ -27,7 +27,7 @@ test('every admin page shows data once the demo data is seeded', function (strin
     ['admin.payments.index', 'DEMO-TRX-001'],
     ['admin.faults.index', 'jammed'],
     ['admin.sales.index', 'Frooto Mango Drink'],
-    ['admin.analytics.index', 'Top machines'],
+    ['admin.analytics.index', 'Top 10 machines'],
     ['admin.catalog.index', 'Energy Drink 250ml'],
     ['admin.audit.index', 'stock.restocked'],
     ['admin.settings.edit', 'Low-stock threshold'],

@@ -5,12 +5,12 @@ namespace App\Events;
 use App\Models\RestockNotice;
 use App\Models\User;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /** "Notice" pressed (or automatic). Goes to the assigned operator, else every operator of the company, plus the company. */
-class RestockNoticeCreated implements ShouldBroadcast
+class RestockNoticeCreated implements ShouldBroadcastNow
 {
     use Dispatchable, SerializesModels;
 

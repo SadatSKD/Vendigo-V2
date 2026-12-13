@@ -24,7 +24,8 @@
                         @else — @endif
                     </td>
                     <td data-label="Operator">{{ $m->assignedOperator?->name ?? '—' }}</td>
-                    <td data-label="" class="whitespace-nowrap text-right text-sm"><a href="{{ route('company.stock.index', $m) }}" class="font-bold text-brand hover:underline">Stock</a> · <a href="{{ route('company.slots.index', $m) }}" class="font-bold text-brand hover:underline">Slots</a></td>
+                    <td data-label="" class="whitespace-nowrap text-right text-sm"><a href="{{ route('company.stock.index', $m) }}" class="font-bold text-brand hover:underline">Stock</a> · <a href="{{ route('company.slots.index', $m) }}" class="font-bold text-brand hover:underline">Slots</a>
+                        @if ($m->lifecycle->value === 'active')<form method="POST" action="{{ route('company.restock.notice', $m) }}" class="mt-2 inline-block" onsubmit="return confirm('Send a restock notice for {{ $m->code }}?')">@csrf<button class="rounded-lg border border-warn/50 px-2.5 py-1 text-xs font-black text-warn hover:bg-warn/10">Restock notice</button></form>@endif</td>
                 </tr>
             @endforeach
         </x-ui.table>

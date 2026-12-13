@@ -30,6 +30,6 @@ test('an operator opens their own task and cannot open a colleague\'s', function
     $mine = RestockTask::withoutTenancy()->where('operator_id', operatorUser()->id)->first();
     $theirs = RestockTask::withoutTenancy()->where('operator_id', operatorUser('karim3057')->id)->first();
 
-    $this->actingAs(operatorUser())->get(route('operator.tasks.show', $mine))->assertOk()->assertSee('What to load');
+    $this->actingAs(operatorUser())->get(route('operator.tasks.show', $mine))->assertOk()->assertSee($mine->machine->name);
     $this->actingAs(operatorUser())->get(route('operator.tasks.show', $theirs))->assertForbidden();
 });

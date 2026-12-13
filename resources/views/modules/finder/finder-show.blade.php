@@ -89,7 +89,7 @@
             <x-ui.card title="What's inside" subtitle="Prices in taka">
                 @forelse ($products as $p)
                     <div class="flex items-center justify-between gap-3 border-b border-line py-2 text-sm last:border-0">
-                        <span class="{{ $p['in_stock'] ? '' : 'text-subtle line-through' }}">{{ $p['name'] }}</span>
+                        <span class="flex min-w-0 items-center gap-3"><x-ui.product-image :src="$p['image'] ?? null" :alt="$p['name']" size="10" /><span class="{{ $p['in_stock'] ? '' : 'text-subtle line-through' }}">{{ $p['name'] }}</span></span>
                         <span class="flex items-center gap-2">
                             @unless ($p['in_stock'])<x-ui.badge color="red" label="Sold out" />@endunless
                             <b>৳{{ number_format($p['price'], 0) }}</b>
