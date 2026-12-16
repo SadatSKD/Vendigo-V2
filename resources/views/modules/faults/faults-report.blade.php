@@ -1,7 +1,19 @@
-{{-- M1-3 Fault reporting (incl. QR) and escalation · Member 1 · Eeshan. Replace this stub with the real page (keep the layout, delete the banner). --}}
-<x-public-layout title="Report a problem">
-    <x-ui.page-header eyebrow="M1-3" title="Report a problem" />
+{{-- M1-3 Public "Report a problem" page · Member 1 · Eeshan. The machine's QR code opens /report/{code}?src=qr. No login needed. --}}
+<x-public-layout title="Report a problem · {{ $machine->code }}">
+    <div class="mx-auto max-w-xl">
+        <x-ui.page-header eyebrow="Report a problem" :title="$machine->name" :subtitle="$machine->code.($machine->address ? ' · '.$machine->address : '')" />
 
-    <x-ui.stub-banner feature="M1-3 Report a problem" owner="Member 1 · Eeshan" role="Anyone (QR code lands here)" url="/report/{code}"
-        note="Route faults.report → App\Modules\Faults\Http\Controllers\ReportFaultController@create. Requirements: docs/REQUIREMENTS.md, feature M1-3." />
+        @auth
+            <x-ui.alert type="info" class="mb-4">Reporting as <b>{{ auth()->user()->name }}</b>. You can follow it under your fault reports.</x-ui.alert>
+        @endauth
+
+        <form method="POST" action="{{ route('faults.report.store', $machine->code) }}" class="space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6" novalidate>
+            @csrf
+            <input type="hidden" name="source" value="{{ $source }}">
+            @include('modules.faults.partials.report-fields', ['guest' => ! auth()->check()])
+            <x-ui.button type="submit" icon="check" class="w-full">Send report</x-ui.button>
+        </form>
+
+        <p class="mt-4 text-center text-xs text-muted">Thank you for helping keep this machine working.</p>
+    </div>
 </x-public-layout>
