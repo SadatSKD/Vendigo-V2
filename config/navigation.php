@@ -43,7 +43,7 @@ return [
         ]],
         ['label' => 'Business', 'items' => [
             ['label' => 'Products', 'icon' => 'package', 'route' => 'company.products.index'],
-            ['label' => 'Relay Agents', 'icon' => 'users', 'route' => 'company.operators.index'],
+            ['label' => 'Operators', 'icon' => 'users', 'route' => 'company.operators.index'],
             ['label' => 'Sales', 'icon' => 'receipt', 'route' => 'company.sales.index'],
             ['label' => 'Analytics', 'icon' => 'chart', 'route' => 'company.analytics.index'],
             ['label' => 'Restock history', 'icon' => 'history', 'route' => 'company.replenishments.index'],
