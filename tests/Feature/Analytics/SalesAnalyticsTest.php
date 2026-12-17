@@ -70,5 +70,5 @@ test('the latest-sales ticker lists the newest sale', function () {
 test('custom range requires both dates and refuses an invalid range', function () {
     [$owner] = analyticsCompany('VND-A6', [[1, 1, 100]]);
     $this->actingAs($owner)->getJson(route('company.analytics.index', ['range' => 'custom']))->assertUnprocessable();
-    $this->getJson(route('company.analytics.index', ['range' => 'custom', 'from' => today()->toDateString(), 'to' => yesterday()->toDateString()]))->assertUnprocessable();
+    $this->getJson(route('company.analytics.index', ['range' => 'custom', 'from' => today()->toDateString(), 'to' => today()->subDay()->toDateString()]))->assertUnprocessable();
 });
