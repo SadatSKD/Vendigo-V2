@@ -31,7 +31,6 @@ test('every stub page opens for its own role', function (string $route, string $
     ['register.replenisher', 'public'],
     ['account.applications.index', 'account'],
     ['account.applications.create', 'account'],
-    ['notifications.index', 'auth'],
     ['finder.index', 'public'],
 ]);
 

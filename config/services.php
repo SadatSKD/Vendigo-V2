@@ -28,6 +28,13 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'sendgrid' => [
+        'key' => env('SENDGRID_API_KEY'),
+        // Use Laravel's configured mailer unless real SendGrid API delivery is selected.
+        'notification_driver' => env('NOTIFICATION_EMAIL_DRIVER', 'mail'),
+        'sandbox' => env('SENDGRID_SANDBOX_MODE', false),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
