@@ -1,8 +1,8 @@
 {{--
     M1-3 Fault page · Member 1 · Eeshan. Same page for admin, company, operator and the reporter;
     the buttons shown come from FaultWorkflow::actionsFor() (who may do what, from which status).
-    Status, progress and details are live regions (refresh when anyone moves the fault, via FaultUpdated);
-    the action forms are data-no-live so typed notes are never wiped.
+    Status, progress, details and the action buttons are separate live regions: they refresh when anyone
+    moves the fault (FaultUpdated). A region is only replaced when its HTML changes, so typed notes survive.
 --}}
 @php
     use App\Enums\FaultStatus;
@@ -16,6 +16,9 @@
     };
 @endphp
 <x-app-layout :title="'Fault #'.$fault->id" :crumbs="['Faults' => $back, '#'.$fault->id]">
+    {{-- Keeps the page split into small live regions (one big region would re-render every minute
+         as "5 minutes ago" ticks, and wipe typed notes). --}}
+    <span data-no-live hidden></span>
     <x-ui.page-header :eyebrow="'Fault #'.$fault->id.' · '.$fault->machine->code" :title="$fault->type->label()" :subtitle="$fault->machine->name">
         <span data-live><x-ui.badge :status="$fault->status" dot /></span>
     </x-ui.page-header>
@@ -68,8 +71,10 @@
             @endif
         </div>
 
-        {{-- Not live: a refresh must never wipe notes someone is typing (the status above still updates) --}}
-        <div class="space-y-6 lg:col-span-2" data-no-live>
+        {{-- Live on its own: the buttons change as soon as someone else moves the fault (e.g. Close appears
+             after the operator resolves it). It only re-renders when the actions themselves change, never
+             while you type, so half-typed notes are safe. --}}
+        <div class="space-y-6 lg:col-span-2" data-live>
             @if (empty($actions))
                 <x-ui.card title="Next step">
                     <p class="text-sm text-muted">

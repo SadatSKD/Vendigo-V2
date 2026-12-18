@@ -156,7 +156,7 @@ test('the public machines api lists map machines with public columns only', func
     expect(collect($json)->pluck('code')->all())->toContain($live->code, $pool->code)->not->toContain($retired->code);
 
     $row = collect($json)->firstWhere('code', $live->code);
-    expect(array_keys($row))->toBe(['code', 'name', 'address', 'lat', 'lng', 'lifecycle', 'status', 'brand', 'products'])
+    expect(array_keys($row))->toBe(['code', 'name', 'address', 'lat', 'lng', 'lifecycle', 'status', 'brand', 'logo', 'products'])
         ->and($row['products'][0])->toMatchArray(['name' => $slot->product->name, 'in_stock' => true]);
 });
 

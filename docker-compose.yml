@@ -1,0 +1,84 @@
+# Vendigo in Docker. Start everything:  docker compose up -d --build   then open http://localhost:8000
+# Settings: docker/vendigo.env (put your MAPS_KEY there). Full guide: docker/README.md
+name: vendigo
+
+x-vendigo: &vendigo
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: vendigo-app
+  env_file: docker/vendigo.env
+  restart: unless-stopped
+  volumes:
+    - storage:/var/www/html/storage/app
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: vendigo
+      MYSQL_USER: vendigo
+      MYSQL_PASSWORD: vendigo
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # Not published to your computer on purpose: no clash with a MySQL/XAMPP you already have.
+
+  app:                       # the website, http://localhost:8000 (also creates the tables + demo data on first start)
+    <<: *vendigo
+    environment:
+      VENDIGO_SETUP: "1"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  reverb:                    # live updates (WebSockets), ws://localhost:8080
+    <<: *vendigo
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  queue:                     # sends notifications / broadcasts queued by the app
+    <<: *vendigo
+    command: ["php", "artisan", "queue:work", "--tries=1", "--sleep=1"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:                 # runs every minute: offline detection and the other scheduled jobs
+    <<: *vendigo
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  simulator:                 # the vending-machine simulator, http://localhost:8001
+    <<: *vendigo
+    command: ["php", "-S", "0.0.0.0:8001", "-t", "simulator/public"]
+    ports:
+      - "8001:8001"
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  mysql:
+  storage:

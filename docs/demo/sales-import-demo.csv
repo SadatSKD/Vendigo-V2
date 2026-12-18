@@ -1,0 +1,11 @@
+machine_code,product,quantity,unit_price,sold_at
+VND-0001,Frooto Mango Drink 250ml,3,,2026-12-10 10:15
+VND-0001,Potata Crackers,2,,2026-12-10 11:40
+VND-0002,Chocolate Cream Biscuit,4,,2026-12-11 09:05
+VND-0002,Drinking Water 500ml,5,,2026-12-11 13:20
+VND-0005,Litchi Juice 250ml,2,30,2026-12-11 15:45
+VND-0005,Instant Noodles Cup,1,,2026-12-12 12:10
+VND-0008,Frooto Mango Drink 250ml,six,,2026-12-12 16:30
+VND-0008,Potata Crackers,3,,2026-12-12 17:05
+NOPE-0000,Drinking Water 500ml,2,,2026-12-13 08:50
+VND-0011,Chocolate Cream Biscuit,2,,2026-12-13 14:25

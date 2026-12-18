@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Support\BelongsToReplenisher;
+use App\Support\ImageUrl;
 use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +26,12 @@ class Product extends Model
             'unit_price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** Display URL of the product image (null = show a placeholder). */
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::get(fn () => ImageUrl::resolve($this->image_path));
     }
 
     public function replenisher(): BelongsTo
