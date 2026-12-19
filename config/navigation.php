@@ -37,6 +37,7 @@ return [
     'distributor' => [
         ['label' => 'Overview', 'items' => [
             ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'company.dashboard'],
+            ['label' => 'Machine status', 'icon' => 'activity', 'route' => 'company.status.index'],
             ['label' => 'My machines', 'icon' => 'machine', 'route' => 'company.machines.index'],
             ['label' => 'Restock', 'icon' => 'truck', 'route' => 'company.restock.index'],
             ['label' => 'Faults', 'icon' => 'alert', 'route' => 'company.faults.index'],

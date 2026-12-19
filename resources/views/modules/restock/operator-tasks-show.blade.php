@@ -18,6 +18,39 @@
            class="mb-4 flex items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-4 text-base font-black text-brand-ink shadow-glow">
             <x-ui.icon name="pin" :size="5" /> Navigate to {{ $m->code }}
         </a>
+
+        {{-- Route preview from the Google Directions / Routes API: time, distance and turn-by-turn steps from where the operator stands --}}
+        <div class="mb-5" x-data="machineRoute({
+                key: @js(config('vendigo.maps_key')),
+                mode: 'DRIVING',
+                iconUrl: @js(asset('images/vending-machine.png')),
+                machine: @js(['code' => $m->code, 'name' => $m->name, 'lat' => (float) $m->lat, 'lng' => (float) $m->lng, 'lifecycle' => $m->lifecycle->value, 'status' => $m->operational_status?->value]),
+             })">
+            <x-ui.card title="Route to this machine" subtitle="Time, distance and steps from where you are">
+                <x-slot:actions>
+                    <div class="inline-flex rounded-xl border border-line bg-canvas p-0.5 text-xs font-bold uppercase">
+                        <button type="button" @click="setMode('DRIVING')" :class="mode === 'DRIVING' ? 'bg-brand text-brand-ink' : 'text-muted'" class="rounded-lg px-3 py-1.5">Drive</button>
+                        <button type="button" @click="setMode('WALKING')" :class="mode === 'WALKING' ? 'bg-brand text-brand-ink' : 'text-muted'" class="rounded-lg px-3 py-1.5">Walk</button>
+                    </div>
+                </x-slot:actions>
+                <div class="relative h-60 overflow-hidden rounded-xl border border-line bg-canvas">
+                    <div x-ref="canvas" class="absolute inset-0"></div>
+                    <p x-show="state === 'loading'" class="absolute inset-0 grid place-items-center text-sm text-muted">Loading map…</p>
+                    <p x-show="state === 'nokey' || state === 'error'" x-cloak class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">The map could not load. Use the Navigate button above.</p>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-4">
+                    <button type="button" x-show="!route" @click="locate()" class="rounded-xl bg-surface-2 px-4 py-3 text-sm font-extrabold" x-text="locating ? 'Finding you…' : 'Show route from my location'"></button>
+                    <div x-show="route" x-cloak class="flex items-center gap-4">
+                        <div><p class="vnd-heading text-2xl" x-text="route?.duration"></p><p class="text-[11px] uppercase tracking-wider text-muted">Travel time</p></div>
+                        <div><p class="vnd-heading text-2xl" x-text="route?.distance"></p><p class="text-[11px] uppercase tracking-wider text-muted">Distance</p></div>
+                    </div>
+                    <p x-show="message" x-cloak class="w-full text-xs text-warn" x-text="message"></p>
+                </div>
+                <ol x-show="route && route.steps.length" x-cloak class="mt-3 max-h-48 space-y-1 overflow-y-auto text-sm">
+                    <template x-for="(s, i) in route?.steps ?? []" :key="i"><li class="flex justify-between gap-3 border-b border-line py-1"><span x-html="s.text"></span><span class="shrink-0 text-muted" x-text="s.distance"></span></li></template>
+                </ol>
+            </x-ui.card>
+        </div>
     @endif
 
     <p class="mb-2 text-xs font-bold uppercase tracking-wide text-muted">

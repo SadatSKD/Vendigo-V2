@@ -8,7 +8,7 @@ import { DARK_STYLE, loadGoogleMaps, loadIconImage, machineIcon, pinColor } from
 export function registerDirections(Alpine) {
     Alpine.data('machineRoute', (config) => ({
         state: 'loading', // loading | ready | nokey | error
-        mode: 'WALKING',
+        mode: config.mode ?? 'WALKING', // the operator page starts on DRIVING
         route: null,
         message: '',
         locating: false,
