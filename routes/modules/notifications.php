@@ -9,4 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Areas::auth(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('/notifications/{id}/unread', [NotificationController::class, 'unread'])->name('notifications.unread');
 });

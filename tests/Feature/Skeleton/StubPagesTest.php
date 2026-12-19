@@ -27,11 +27,9 @@ test('every stub page opens for its own role', function (string $route, string $
 
     $request->get(route($route))->assertOk()->assertSee('Not built yet');
 })->with([
-    ['account.faults.index', 'account'],
     ['register.replenisher', 'public'],
     ['account.applications.index', 'account'],
     ['account.applications.create', 'account'],
-    ['notifications.index', 'auth'],
     ['finder.index', 'public'],
 ]);
 
@@ -103,7 +101,7 @@ test('payment callbacks answer without a login or a csrf token', function () {
 test('public pages with a machine code or token open for guests', function () {
     $machine = Machine::factory()->active()->create();
     $this->get(route('finder.show', $machine->code))->assertOk()->assertSee($machine->name);
-    $this->get(route('faults.report', 'VND-0001'))->assertOk();
+    $this->get(route('faults.report', $machine->code))->assertOk()->assertSee('Send report'); // M1-3: unknown codes are a 404
     $this->get(route('operator.setup', 'sometoken'))->assertOk();
     $this->get(route('finder.index'))->assertOk();
 });
