@@ -201,7 +201,12 @@ export function registerFinder(Alpine) {
         },
 
         listen() {
-            window.Echo?.channel('machines').listen('.MachineUpdated', () => this.load());
+            // Debounced: a multi-item purchase sends one event per line, one refetch is enough.
+            let t;
+            window.Echo?.channel('machines').listen('.MachineUpdated', () => {
+                clearTimeout(t);
+                t = setTimeout(() => this.load(), 300);
+            });
         },
     }));
 }
