@@ -117,6 +117,9 @@
             </x-ui.card>
 
             <x-ui.card title="Stock by slot" subtitle="Visible to Vendigo and the company running this machine" class="lg:col-span-2">
+                @if (auth()->user()?->isDistributor() && auth()->user()->can('manage', $machine))
+                    <p class="mb-3 text-sm"><a href="{{ route('company.slots.index', $machine) }}" class="font-bold text-brand hover:underline">Set up slots →</a> · <a href="{{ route('company.stock.index', $machine) }}" class="font-bold text-brand hover:underline">Stock</a></p>
+                @endif
                 <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     @foreach ($private['slots'] as $slot)
                         <div>
