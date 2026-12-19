@@ -8,7 +8,7 @@
         @foreach ($slots as $s)
             <x-ui.card>
                 <div class="flex items-start justify-between"><b class="vnd-heading text-2xl">{{ $s->slot_code }}</b><span class="text-xs text-muted">cap. {{ $s->capacity }}</span></div>
-                <p class="mt-2 font-bold">{{ $s->product?->name ?? 'Empty' }}</p>
+                <div class="mt-2 flex items-center gap-3">@if ($s->product)<x-ui.product-image :src="$s->product->image_url" :alt="$s->product->name" size="10" />@endif<p class="font-bold">{{ $s->product?->name ?? 'Empty' }}</p></div>
                 <p class="text-sm text-muted">@if ($s->product)৳{{ number_format($s->product->unit_price) }} · {{ $s->product->category }}@else No product assigned @endif</p>
             </x-ui.card>
         @endforeach

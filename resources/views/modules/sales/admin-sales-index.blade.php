@@ -1,6 +1,8 @@
 {{-- M3-3 Sales · Member 3 · Sadat. Read-only list built by the skeleton; add CSV import and per-machine drill-down. --}}
 <x-app-layout title="Sales" :crumbs="['Sales']">
-    <x-ui.page-header eyebrow="M3-3" title="Sales" subtitle="Every sale recorded by the machines, newest first." />
+    <x-ui.page-header eyebrow="M3-3" title="Sales" subtitle="Every sale recorded by the machines, newest first.">
+        <x-ui.button :href="route('admin.sales.import')" variant="secondary" icon="upload">Add sales / import CSV</x-ui.button>
+    </x-ui.page-header>
 
     <div class="mb-6 grid gap-4 sm:grid-cols-3">
         @foreach ([['Today', $today], ['Last 7 days', $week], ['Last 30 days', $month]] as [$label, $r])

@@ -12,7 +12,7 @@ function pran(): User
 $pages = [
     ['company.dashboard', 'Needs attention'], ['company.machines.index', 'University of Dhaka'], ['company.restock.index', 'Open notices'],
     ['company.faults.index', 'jammed'], ['company.products.index', 'Frooto'], ['company.operators.index', 'rahim4821'],
-    ['company.sales.index', 'Frooto'], ['company.analytics.index', 'Top machines'], ['company.replenishments.index', 'Units added'],
+    ['company.sales.index', 'Frooto'], ['company.analytics.index', 'Top 10 machines'], ['company.replenishments.index', 'Units added'],
     ['company.renewals.index', 'Renewal fee'], ['company.payments.index', 'DEMO-TRX'], ['company.audit.index', 'product.created'],
     ['company.settings.edit', 'Low-stock threshold'], ['company.exports.index', 'sales'], ['company.profile.edit', 'PRAN'],
 ];

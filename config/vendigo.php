@@ -41,5 +41,8 @@ return [
         'renewal_reminder_days' => [30, 7],
     ],
 
+    // Product and logo images may be Cloudinary public ids (cld:...). Only the cloud name is needed to display them; upload keys stay in .env.
+    'cloudinary' => ['cloud_name' => env('CLOUDINARY_CLOUD_NAME')],
+
     'currency' => 'BDT',
 ];

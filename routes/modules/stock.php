@@ -1,17 +1,23 @@
 <?php
-
-// M1-2 Stock entry (API and manual) · owner: Member 1 · Eeshan
-// Add this feature's routes here. Names follow {area}.{feature}.{action}. Do not edit routes/web.php.
-
-use App\Modules\Stock\Http\Controllers\CompanyStockController;
-use App\Modules\Stock\Http\Controllers\OperatorStockController;
+// Member 2: stock entry, original assignment. Shared StockService contract unchanged.
+use App\Modules\Stock\Http\Controllers\StockManagementController;
 use App\Support\Areas;
 use Illuminate\Support\Facades\Route;
 
-Areas::company(function () {
-    Route::get('/machines/{machine}/stock', [CompanyStockController::class, 'index'])->name('stock.index');
+Areas::admin(function () {
+    Route::get('/stock', [StockManagementController::class, 'index'])->name('stock.index');
+    Route::get('/machines/{machine}/stock', [StockManagementController::class, 'show'])->name('stock.show');
+    Route::post('/machines/{machine}/stock', [StockManagementController::class, 'update'])->name('stock.update');
 });
-
+Areas::company(function () {
+    // Preserve the existing company.stock.index link contract (machine argument).
+    Route::get('/stock', [StockManagementController::class, 'index'])->name('stock.list');
+    Route::get('/machines/{machine}/stock', [StockManagementController::class, 'show'])->name('stock.index');
+    Route::get('/machines/{machine}/stock/details', [StockManagementController::class, 'show'])->name('stock.show');
+    Route::post('/machines/{machine}/stock', [StockManagementController::class, 'update'])->name('stock.update');
+});
 Areas::operator(function () {
-    Route::get('/stock', [OperatorStockController::class, 'index'])->name('stock.index');
+    Route::get('/stock', [StockManagementController::class, 'index'])->name('stock.index');
+    Route::get('/machines/{machine}/stock', [StockManagementController::class, 'show'])->name('stock.show');
+    Route::post('/machines/{machine}/stock', [StockManagementController::class, 'update'])->name('stock.update');
 });
