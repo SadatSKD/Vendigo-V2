@@ -56,7 +56,7 @@ class CompanyProductController extends Controller
             $units = (int) $product->slots()->sum('current_qty');
             if ($units > 0) {
                 throw ValidationException::withMessages([
-                    'is_active' => "{$units} units are still in {$product->slots()->where('current_qty', '>', 0)->count()} slot(s). Customers will not be able to buy them while it is hidden. Tick \"Hide anyway\" to confirm.",
+                    'is_active' => "{$units} units are still in {$product->slots()->where('current_qty', '>', 0)->count()} slot(s). Customers will not be able to buy them once it is discontinued. Tick \"Discontinue anyway\" to confirm.",
                 ])->errorBag($bag);
             }
         }

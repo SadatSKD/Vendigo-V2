@@ -24,7 +24,7 @@
         <x-ui.empty-state icon="package" title="No products yet" message="Add your first product to start filling slots." />
     @else
         <x-ui.table>
-            <x-slot:head><tr><th>Product</th><th>Category</th><th>SKU</th><th class="text-right">Price</th><th class="text-right">In slots</th><th class="text-right">Units in stock</th><th class="text-right">Sold, 30 days</th><th>Status</th></tr></x-slot:head>
+            <x-slot:head><tr><th>Product</th><th>Category</th><th>SKU</th><th class="text-right">Price</th><th class="text-right">In slots</th><th class="text-right">Units in stock</th><th class="text-right">Sold, 30 days</th><th>Status</th><th></th></tr></x-slot:head>
             @foreach ($products as $p)
                 @php($bag = 'product_'.$p->id)
                 <tr>
@@ -35,13 +35,15 @@
                     <td data-label="In slots" class="text-right">{{ $p->slots_count }}</td>
                     <td data-label="Units in stock" class="text-right">{{ number_format($p->units_in_stock ?? 0) }}</td>
                     <td data-label="Sold, 30 days" class="text-right">{{ number_format($p->units_30d ?? 0) }}</td>
-                    <td data-label="Status"><x-ui.badge :color="$p->is_active ? 'green' : 'gray'" :label="$p->is_active ? 'Active' : 'Hidden'" dot /></td>
+                    <td data-label="Status"><x-ui.badge :color="$p->is_active ? 'green' : 'gray'" :label="$p->is_active ? 'Active' : 'Discontinued'" dot /></td>
+                    <td data-label="">@can('update', $p)<button type="button" class="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-brand hover:border-brand" onclick="const d=document.getElementById('edit-{{ $p->id }}'); d.open=true; d.scrollIntoView({block:'center', behavior:'smooth'})">Edit</button>@endcan</td>
                 </tr>
                 @can('update', $p)
                     <tr>
-                        <td colspan="8">
-                            <details @if ($errors->hasBag($bag)) open @endif>
+                        <td colspan="9">
+                            <details id="edit-{{ $p->id }}" @if ($errors->hasBag($bag)) open @endif>
                                 <summary class="cursor-pointer text-sm font-bold text-brand">Edit {{ $p->name }}</summary>
+                                <p class="mt-2 text-xs text-muted">New packaging? Upload the new photo. Price rising? Change the price. No longer produced? Mark it Discontinued.</p>
                                 <form method="POST" action="{{ route('company.products.update', $p) }}" enctype="multipart/form-data" class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     @csrf @method('PATCH')
                                     <x-ui.field label="Photo" name="image" :bag="$bag" hint="Choose a file to replace the current photo."><input type="file" name="image" id="image-{{ $p->id }}" accept="image/jpeg,image/png,image/webp" class="block w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm"></x-ui.field>
@@ -52,8 +54,8 @@
                                     <x-ui.field label="Unit price (৳)" name="unit_price" :bag="$bag" required><x-ui.input name="unit_price" :id="'price-'.$p->id" type="number" step="0.01" min="0" :value="$errors->hasBag($bag) ? old('unit_price') : $p->unit_price" :bag="$bag" required /></x-ui.field>
                                     <div class="space-y-2">
                                         <input type="hidden" name="is_active" value="0">
-                                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked($errors->hasBag($bag) ? old('is_active', $p->is_active) : $p->is_active)> Active (can be bought)</label>
-                                        <label class="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="confirm_hide" value="1"> Hide anyway if units are still in machines</label>
+                                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked($errors->hasBag($bag) ? old('is_active', $p->is_active) : $p->is_active)> Active (still produced and sold). Untick if discontinued.</label>
+                                        <label class="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="confirm_hide" value="1"> Discontinue anyway if units are still in machines</label>
                                         <x-ui.error :messages="$errors->getBag($bag)->get('is_active')" />
                                     </div>
                                     <div class="flex items-end"><x-ui.button type="submit">Save {{ $p->name }}</x-ui.button></div>
