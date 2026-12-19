@@ -4,10 +4,10 @@ namespace App\Modules\Machines\Http\Controllers;
 
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Machine;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Modules\Machines\Actions\MachineInventory;
 use App\Modules\Machines\Actions\OfflineDetector;
 use App\Modules\Machines\Http\Requests\MachineRequest;
@@ -37,14 +37,14 @@ class AdminMachineController extends Controller
         ]);
 
         $machines = Machine::query()
-            ->with('replenisher:id,company_name,brand')
+            ->with('distributor:id,company_name,brand')
             ->withSum('slots as stock_qty', 'current_qty')
             ->withSum('slots as stock_capacity', 'capacity')
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('code', 'like', "%{$term}%")->orWhere('name', 'like', "%{$term}%")->orWhere('address', 'like', "%{$term}%")))
             ->when($filters['lifecycle'] ?? null, fn ($q, $v) => $q->where('lifecycle', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('operational_status', $v))
-            ->when($filters['company'] ?? null, fn ($q, $v) => $q->where('replenisher_id', $v))
+            ->when($filters['company'] ?? null, fn ($q, $v) => $q->where('distributor_id', $v))
             ->orderBy('code')
             ->paginate(15)
             ->withQueryString();
@@ -56,7 +56,7 @@ class AdminMachineController extends Controller
             'machines' => $machines,
             'lifecycleOptions' => MachineLifecycle::options(),
             'statusOptions' => OperationalStatus::options(),
-            'companyOptions' => Replenisher::orderBy('company_name')->pluck('company_name', 'id')->all(),
+            'companyOptions' => Distributor::orderBy('company_name')->pluck('company_name', 'id')->all(),
             'totals' => [
                 'all' => $byLifecycle->sum(),
                 'active' => $byLifecycle['active'] ?? 0,
@@ -87,13 +87,13 @@ class AdminMachineController extends Controller
     {
         $this->authorize('view', $machine);
 
-        $machine->load(['replenisher:id,company_name,brand,status', 'assignedOperator:id,name,user_code', 'currentAllocation'])
+        $machine->load(['distributor:id,company_name,brand,status', 'assignedOperator:id,name,user_code', 'currentAllocation'])
             ->loadSum('slots as stock_qty', 'current_qty')->loadSum('slots as stock_capacity', 'capacity')->loadCount('slots');
 
         return view('modules.machines.admin-machines-show', [
             'machine' => $machine,
-            'allocations' => $machine->allocations()->withoutGlobalScopes()->with('replenisher:id,company_name,brand')->latest()->limit(5)->get(),
-            'companyOptions' => Replenisher::where('status', ReplenisherStatus::Approved->value)->orderBy('company_name')->pluck('company_name', 'id')->all(),
+            'allocations' => $machine->allocations()->withoutGlobalScopes()->with('distributor:id,company_name,brand')->latest()->limit(5)->get(),
+            'companyOptions' => Distributor::where('status', DistributorStatus::Approved->value)->orderBy('company_name')->pluck('company_name', 'id')->all(),
             'token' => session('machine_token'),
         ]);
     }
@@ -133,11 +133,11 @@ class AdminMachineController extends Controller
         $this->authorize('update', $machine);
 
         $data = $request->validate([
-            'replenisher_id' => ['required', 'integer', 'exists:replenishers,id'],
+            'distributor_id' => ['required', 'integer', 'exists:distributors,id'],
             'fee_waived' => ['nullable', 'boolean'],
-        ], ['replenisher_id.required' => 'Choose the company that will run this machine.']);
+        ], ['distributor_id.required' => 'Choose the company that will run this machine.']);
 
-        $company = Replenisher::findOrFail($data['replenisher_id']);
+        $company = Distributor::findOrFail($data['distributor_id']);
         $allocation = $this->inventory->allocate($machine, $company, (bool) ($data['fee_waived'] ?? false));
 
         return back()->with('success', $allocation->fee_waived

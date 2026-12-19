@@ -37,9 +37,9 @@ use Illuminate\Support\Facades\Storage;
 
 function liveMachine(?User $owner = null): Machine
 {
-    $owner ??= User::factory()->replenisher()->create();
+    $owner ??= User::factory()->distributor()->create();
 
-    return Machine::factory()->active($owner->ownedReplenisher)->create(['last_reported_at' => now()]);
+    return Machine::factory()->active($owner->ownedDistributor)->create(['last_reported_at' => now()]);
 }
 
 function slotFor(Machine $machine, int $qty, int $capacity = 10, ?int $threshold = null): MachineSlot
@@ -52,7 +52,7 @@ function slotFor(Machine $machine, int $qty, int $capacity = 10, ?int $threshold
 // ---- SettingsService --------------------------------------------------------------
 
 test('settings fall back company -> platform -> config default', function () {
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $settings = app(SettingsService::class);
 
     expect($settings->get('low_stock_threshold', $company->id))->toBe(3);
@@ -70,7 +70,7 @@ test('set upserts instead of duplicating platform rows', function () {
     $settings->set('offline_after_hours', 4);
     $settings->set('offline_after_hours', 9);
 
-    expect(Setting::whereNull('replenisher_id')->where('key', 'offline_after_hours')->count())->toBe(1)
+    expect(Setting::whereNull('distributor_id')->where('key', 'offline_after_hours')->count())->toBe(1)
         ->and($settings->get('offline_after_hours'))->toBe(9);
 });
 
@@ -162,7 +162,7 @@ test('an open restock notice means needs restocking even with full slots', funct
 
     expect($status->derive($machine))->toBe(OperationalStatus::Normal);
 
-    RestockNotice::factory()->create(['machine_id' => $machine->id, 'replenisher_id' => $machine->replenisher_id, 'status' => NoticeStatus::Open]);
+    RestockNotice::factory()->create(['machine_id' => $machine->id, 'distributor_id' => $machine->distributor_id, 'status' => NoticeStatus::Open]);
     expect($status->derive($machine))->toBe(OperationalStatus::NeedsRestocking);
 });
 
@@ -176,7 +176,7 @@ test('a status change fires the event and tells the owner once', function () {
     Event::fake([MachineUpdated::class]);
     Notification::fake();
 
-    $owner = User::factory()->replenisher()->create();
+    $owner = User::factory()->distributor()->create();
     $machine = liveMachine($owner);
     slotFor($machine, 1);
     $status = app(MachineStatusService::class);
@@ -206,21 +206,21 @@ test('restock suggestions list low slots first, otherwise every non full slot', 
 });
 
 test('recording a replenishment raises stock, completes the task and closes the notice', function () {
-    $owner = User::factory()->replenisher()->create();
-    $company = $owner->ownedReplenisher;
+    $owner = User::factory()->distributor()->create();
+    $company = $owner->ownedDistributor;
     $operator = User::factory()->operator($company)->create();
     $machine = liveMachine($owner);
     $slot = slotFor($machine, 2, 10);
-    $notice = RestockNotice::factory()->create(['machine_id' => $machine->id, 'replenisher_id' => $company->id]);
+    $notice = RestockNotice::factory()->create(['machine_id' => $machine->id, 'distributor_id' => $company->id]);
     $task = RestockTask::factory()->create([
-        'machine_id' => $machine->id, 'replenisher_id' => $company->id, 'operator_id' => $operator->id, 'notice_id' => $notice->id,
+        'machine_id' => $machine->id, 'distributor_id' => $company->id, 'operator_id' => $operator->id, 'notice_id' => $notice->id,
     ]);
     $task->items()->create(['machine_slot_id' => $slot->id, 'product_id' => $slot->product_id, 'suggested_qty' => 8]);
 
     $replenishment = app(ReplenishmentRecorder::class)->record($task, [['slot_id' => $slot->id, 'qty_added' => 8]], $operator);
 
     expect($slot->fresh()->current_qty)->toBe(10)
-        ->and($replenishment->replenisher_id)->toBe($company->id)
+        ->and($replenishment->distributor_id)->toBe($company->id)
         ->and($replenishment->items)->toHaveCount(1)
         ->and($replenishment->items[0]->qty_before)->toBe(2)->and($replenishment->items[0]->qty_after)->toBe(10)
         ->and($task->fresh()->status)->toBe(TaskStatus::Completed)
@@ -230,11 +230,11 @@ test('recording a replenishment raises stock, completes the task and closes the 
 });
 
 test('a failed replenishment rolls everything back', function () {
-    $owner = User::factory()->replenisher()->create();
-    $operator = User::factory()->operator($owner->ownedReplenisher)->create();
+    $owner = User::factory()->distributor()->create();
+    $operator = User::factory()->operator($owner->ownedDistributor)->create();
     $machine = liveMachine($owner);
     $slot = slotFor($machine, 8, 10);
-    $task = RestockTask::factory()->create(['machine_id' => $machine->id, 'replenisher_id' => $owner->ownedReplenisher->id, 'operator_id' => $operator->id]);
+    $task = RestockTask::factory()->create(['machine_id' => $machine->id, 'distributor_id' => $owner->ownedDistributor->id, 'operator_id' => $operator->id]);
 
     expect(fn () => app(ReplenishmentRecorder::class)->record($task, [['slot_id' => $slot->id, 'qty_added' => 5]], $operator))
         ->toThrow(StockOutOfRange::class);
@@ -277,14 +277,14 @@ test('operator ids are firstname plus four digits and unique', function () {
 });
 
 test('audit log records who, which company and what', function () {
-    $owner = User::factory()->replenisher()->create();
+    $owner = User::factory()->distributor()->create();
     $machine = liveMachine($owner);
     $this->actingAs($owner);
 
     $log = app(AuditLogger::class)->log('machine.updated', $machine, ['before' => 'a', 'after' => 'b']);
 
     expect($log->user_id)->toBe($owner->id)
-        ->and($log->replenisher_id)->toBe($owner->ownedReplenisher->id)
+        ->and($log->distributor_id)->toBe($owner->ownedDistributor->id)
         ->and($log->action)->toBe('machine.updated')
         ->and($log->subject_id)->toBe($machine->id)
         ->and($log->meta)->toBe(['before' => 'a', 'after' => 'b']);

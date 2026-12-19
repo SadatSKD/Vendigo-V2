@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\SalesImportBatch;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -13,7 +13,7 @@ class SalesImportBatchFactory extends Factory
     public function definition(): array
     {
         return [
-            'replenisher_id' => Replenisher::factory(),
+            'distributor_id' => Distributor::factory(),
             'uploaded_by' => User::factory(),
             'filename' => 'sales-'.fake()->date('Y-m-d').'.csv',
             'rows_total' => 10,

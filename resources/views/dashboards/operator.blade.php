@@ -1,5 +1,5 @@
 <x-app-layout title="Today" :crumbs="['Today']">
-    <x-ui.page-header eyebrow="Operator" :title="'Hello, '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" :subtitle="auth()->user()->replenisher?->company_name" />
+    <x-ui.page-header eyebrow="Operator" :title="'Hello, '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" :subtitle="auth()->user()->distributor?->company_name" />
 
     <div class="grid grid-cols-3 gap-3 sm:gap-4">
         <x-ui.stat-tile label="Open tasks" :value="$tasks->count()" icon="truck" tone="warn" />

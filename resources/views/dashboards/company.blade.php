@@ -1,5 +1,5 @@
 <x-app-layout title="Company dashboard" :crumbs="['Dashboard']">
-    <x-ui.page-header eyebrow="Replenisher" :title="'Hello, '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" :subtitle="auth()->user()->ownedReplenisher?->company_name" />
+    <x-ui.page-header eyebrow="Distributor" :title="'Hello, '.\Illuminate\Support\Str::before(auth()->user()->name, ' ')" :subtitle="auth()->user()->ownedDistributor?->company_name" />
 
     <div data-live>
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

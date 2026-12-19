@@ -18,7 +18,7 @@ class TaskUpdated implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return array_values(array_filter([
-            new PrivateChannel("replenisher.{$this->task->replenisher_id}"),
+            new PrivateChannel("distributor.{$this->task->distributor_id}"),
             $this->task->operator_id ? new PrivateChannel("operator.{$this->task->operator_id}") : null,
         ]));
     }

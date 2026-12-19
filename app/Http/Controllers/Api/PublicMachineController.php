@@ -12,8 +12,8 @@ class PublicMachineController extends Controller
     public function index(): JsonResponse
     {
         $machines = Machine::visibleOnMap()
-            ->with(['replenisher:id,company_name,brand,logo_path', 'slots' => fn ($q) => $q->whereNotNull('product_id')->with('product:id,name,unit_price,is_active,image_path')])
-            ->get(['id', 'code', 'name', 'address', 'lat', 'lng', 'lifecycle', 'operational_status', 'replenisher_id']);
+            ->with(['distributor:id,company_name,brand,logo_path', 'slots' => fn ($q) => $q->whereNotNull('product_id')->with('product:id,name,unit_price,is_active,image_path')])
+            ->get(['id', 'code', 'name', 'address', 'lat', 'lng', 'lifecycle', 'operational_status', 'distributor_id']);
 
         return response()->json([
             'data' => $machines->map(fn (Machine $m) => [
@@ -24,8 +24,8 @@ class PublicMachineController extends Controller
                 'lng' => $m->lng,
                 'lifecycle' => $m->lifecycle->value,
                 'status' => $m->operational_status?->value,
-                'brand' => $m->replenisher?->brand ?: $m->replenisher?->company_name,
-                'logo' => $m->replenisher?->logo_url,
+                'brand' => $m->distributor?->brand ?: $m->distributor?->company_name,
+                'logo' => $m->distributor?->logo_url,
                 'products' => $m->slots
                     ->filter(fn ($s) => $s->product?->is_active)
                     ->groupBy('product_id')

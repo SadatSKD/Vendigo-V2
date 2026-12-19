@@ -45,7 +45,7 @@ test('an admin adds a machine: next code, the pin is saved at the clicked coordi
 
     expect($machine->lat)->toBe(23.7730123)->and($machine->lng)->toBe(90.4248456)
         ->and($machine->lifecycle)->toBe(MachineLifecycle::Available)
-        ->and($machine->replenisher_id)->toBeNull()
+        ->and($machine->distributor_id)->toBeNull()
         ->and($machine->api_token_hash)->toBe(hash('sha256', session('machine_token')));
     $this->assertDatabaseHas('audit_logs', ['action' => 'machine.created', 'subject_id' => $machine->id]);
     Event::assertDispatched(MachineUpdated::class, fn ($e) => $e->machine->is($machine));
@@ -92,17 +92,17 @@ test('a retired machine disappears from the finder and the public map', function
 });
 
 test('an active machine cannot be retired; a suspended one can and its allocation ends', function () {
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $active = Machine::factory()->active($company)->create();
     $suspended = Machine::factory()->suspended($company)->create();
-    $allocation = MachineAllocation::factory()->create(['machine_id' => $suspended->id, 'replenisher_id' => $company->id, 'status' => AllocationStatus::Suspended]);
+    $allocation = MachineAllocation::factory()->create(['machine_id' => $suspended->id, 'distributor_id' => $company->id, 'status' => AllocationStatus::Suspended]);
     $admin = m1Admin();
 
     $this->actingAs($admin)->post(route('admin.machines.retire', $active))->assertSessionHasErrors('machine');
     expect($active->refresh()->lifecycle)->toBe(MachineLifecycle::Active);
 
     $this->actingAs($admin)->post(route('admin.machines.retire', $suspended))->assertSessionHasNoErrors();
-    expect($suspended->refresh())->lifecycle->toBe(MachineLifecycle::Retired)->replenisher_id->toBeNull()
+    expect($suspended->refresh())->lifecycle->toBe(MachineLifecycle::Retired)->distributor_id->toBeNull()
         ->and($allocation->refresh()->status)->toBe(AllocationStatus::Ended);
 });
 
@@ -137,8 +137,8 @@ test('the machine page shows details, the map and the actions', function () {
 
 test('only admins add, edit, retire or allocate machines', function () {
     $machine = Machine::factory()->create();
-    $company = User::factory()->replenisher()->create();
-    $operator = User::factory()->operator($company->ownedReplenisher)->create();
+    $company = User::factory()->distributor()->create();
+    $operator = User::factory()->operator($company->ownedDistributor)->create();
 
     // Company users are stopped either by the role check (403) or, for URLs with a machine in them, by the
     // tenant scope first (404: a machine outside your company does not exist for you). Both refuse.
@@ -149,7 +149,7 @@ test('only admins add, edit, retire or allocate machines', function () {
         $this->actingAs($user)->post(route('admin.machines.store'), m1MachineForm())->assertForbidden();
         $refused($this->actingAs($user)->put(route('admin.machines.update', $machine), m1MachineForm()));
         $refused($this->actingAs($user)->post(route('admin.machines.retire', $machine)));
-        $refused($this->actingAs($user)->post(route('admin.machines.allocate', $machine), ['replenisher_id' => $company->companyId()]));
+        $refused($this->actingAs($user)->post(route('admin.machines.allocate', $machine), ['distributor_id' => $company->companyId()]));
         $refused($this->actingAs($user)->post(route('admin.machines.token', $machine)));
     }
 

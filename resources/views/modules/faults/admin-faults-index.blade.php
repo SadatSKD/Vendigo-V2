@@ -25,7 +25,7 @@
             <x-slot:head><tr><th>Machine</th><th>Fault</th><th>Severity</th><th>Status</th><th>Reported by</th><th>Assigned to</th><th>Reported</th></tr></x-slot:head>
             @foreach ($faults as $x)
                 <tr>
-                    <td data-label="Machine"><a href="{{ route('faults.show', $x) }}" class="font-bold hover:text-brand">{{ $x->machine->name }}</a><p class="text-xs text-subtle">#{{ $x->id }} · {{ $x->machine->code }} · {{ $x->replenisher?->brand ?: 'Vendigo pool' }}</p></td>
+                    <td data-label="Machine"><a href="{{ route('faults.show', $x) }}" class="font-bold hover:text-brand">{{ $x->machine->name }}</a><p class="text-xs text-subtle">#{{ $x->id }} · {{ $x->machine->code }} · {{ $x->distributor?->brand ?: 'Vendigo pool' }}</p></td>
                     <td data-label="Fault" class="max-w-xs"><div class="flex flex-wrap gap-1"><x-ui.badge :status="$x->type" />@if ($x->category->value === 'hardware')<x-ui.badge :status="$x->category" />@endif</div><p class="mt-1 text-sm text-muted">{{ \Illuminate\Support\Str::limit($x->description, 90) }}</p></td>
                     <td data-label="Severity"><x-ui.badge :status="$x->severity" dot /></td>
                     <td data-label="Status"><x-ui.badge :status="$x->status" dot /></td>

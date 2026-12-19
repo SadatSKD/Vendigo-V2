@@ -62,7 +62,7 @@
                     <td data-label="Location" class="max-w-xs text-sm text-muted">{{ $m->address }}</td>
 
                     <td data-label="Operated by">
-                        {{ $m->replenisher?->brand ?: $m->replenisher?->company_name ?: '—' }}
+                        {{ $m->distributor?->brand ?: $m->distributor?->company_name ?: '—' }}
                     </td>
 
                     <td data-label="Lifecycle">

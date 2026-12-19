@@ -16,7 +16,7 @@
             @foreach ($products as $p)
                 <tr>
                     <td data-label="Product"><span class="flex items-center gap-3"><x-ui.product-image :src="$p->image_url" :alt="$p->name" size="10" /><b>{{ $p->name }}</b></span></td>
-                    <td data-label="Company">{{ $p->replenisher?->brand ?: $p->replenisher?->company_name }}</td>
+                    <td data-label="Company">{{ $p->distributor?->brand ?: $p->distributor?->company_name }}</td>
                     <td data-label="Category">{{ $p->category ?? '—' }}</td>
                     <td data-label="SKU" class="text-sm text-muted">{{ $p->sku }}</td>
                     <td data-label="Price" class="text-right font-bold">৳{{ number_format($p->unit_price) }}</td>

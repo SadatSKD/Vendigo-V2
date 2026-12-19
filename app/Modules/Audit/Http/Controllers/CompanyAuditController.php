@@ -12,7 +12,7 @@ class CompanyAuditController extends Controller
     public function index(): View
     {
         return view('modules.audit.company-audit-index', [
-            'logs' => AuditLog::with('user:id,name,role')->where('replenisher_id', auth()->user()->companyId())->latest('created_at')->paginate(20),
+            'logs' => AuditLog::with('user:id,name,role')->where('distributor_id', auth()->user()->companyId())->latest('created_at')->paginate(20),
         ]);
     }
 }

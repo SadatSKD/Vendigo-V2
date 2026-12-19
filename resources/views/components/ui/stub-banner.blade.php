@@ -1,6 +1,6 @@
 {{--
     Shown by every not-yet-built feature page. The feature owner REMOVES it when the page is real.
-    <x-ui.stub-banner feature="M2-2 Machine status" owner="Member 2" role="Admin, Replenisher" url="/admin/status" />
+    <x-ui.stub-banner feature="M2-2 Machine status" owner="Member 2" role="Admin, Distributor" url="/admin/status" />
 --}}
 @props(['feature', 'owner', 'role' => null, 'url' => null, 'note' => null])
 <div {{ $attributes->class('relative overflow-hidden rounded-2xl border border-dashed border-brand/50 bg-brand/[0.04] p-6') }}>

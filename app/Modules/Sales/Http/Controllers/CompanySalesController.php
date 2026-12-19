@@ -21,7 +21,7 @@ class CompanySalesController extends Controller
         return view('modules.sales.company-sales-index', [
             'sales' => Sale::with(['machine:id,code,name', 'product:id,name'])->when($f['machine'] ?? null, fn ($q, $m) => $q->where('machine_id', $m))->latest('sold_at')->paginate(20)->withQueryString(),
             'today' => $range(1), 'week' => $range(7), 'month' => $range(30),
-            'machineOptions' => Machine::where('replenisher_id', auth()->user()->companyId())->orderBy('code')->pluck('name', 'id')->all(),
+            'machineOptions' => Machine::where('distributor_id', auth()->user()->companyId())->orderBy('code')->pluck('name', 'id')->all(),
         ]);
     }
 }

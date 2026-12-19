@@ -14,7 +14,7 @@ class CompanyDashboardController extends Controller
     public function __invoke(): View
     {
         $cid = auth()->user()->companyId();
-        $machines = Machine::where('replenisher_id', $cid);
+        $machines = Machine::where('distributor_id', $cid);
         $week = Sale::where('sold_at', '>=', now()->subDays(6)->startOfDay())->selectRaw('coalesce(sum(total),0) revenue, coalesce(sum(quantity),0) units')->first();
         $today = Sale::where('sold_at', '>=', now()->startOfDay())->selectRaw('coalesce(sum(total),0) revenue, coalesce(sum(quantity),0) units')->first();
 

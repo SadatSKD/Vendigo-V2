@@ -1,7 +1,7 @@
 <?php
 
 use App\Enums\FaultType;
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
 use App\Models\Fault;
 use App\Models\Machine;
@@ -17,20 +17,20 @@ use Illuminate\Support\Facades\Gate;
  * Template for every member's tenancy test: build two companies, act as one, prove the other is invisible.
  */
 beforeEach(function () {
-    $this->ownerA = User::factory()->replenisher()->create();
-    $this->ownerB = User::factory()->replenisher()->create();
-    $this->a = $this->ownerA->ownedReplenisher;
-    $this->b = $this->ownerB->ownedReplenisher;
+    $this->ownerA = User::factory()->distributor()->create();
+    $this->ownerB = User::factory()->distributor()->create();
+    $this->a = $this->ownerA->ownedDistributor;
+    $this->b = $this->ownerB->ownedDistributor;
 
     $this->machineA = Machine::factory()->active($this->a)->create();
     $this->machineB = Machine::factory()->active($this->b)->create();
-    $this->productA = Product::factory()->create(['replenisher_id' => $this->a->id]);
-    $this->productB = Product::factory()->create(['replenisher_id' => $this->b->id]);
+    $this->productA = Product::factory()->create(['distributor_id' => $this->a->id]);
+    $this->productB = Product::factory()->create(['distributor_id' => $this->b->id]);
 });
 
 // ---- Query scope ----------------------------------------------------------------
 
-test('a replenisher only queries their own company data', function () {
+test('a distributor only queries their own company data', function () {
     $this->actingAs($this->ownerA);
 
     expect(Machine::pluck('id')->all())->toBe([$this->machineA->id])
@@ -59,7 +59,7 @@ test('admin, regular users and guests are not narrowed by the scope', function (
 
 test('a company user with no company sees nothing', function () {
     $orphan = User::factory()->create();
-    $orphan->forceFill(['role' => Role::Replenisher])->save();
+    $orphan->forceFill(['role' => Role::Distributor])->save();
 
     $this->actingAs($orphan);
 
@@ -102,34 +102,34 @@ test('creating a company row fills in the logged in company', function () {
 
     $product = Product::create(['name' => 'Cola', 'sku' => 'COLA-1', 'unit_price' => 30]);
 
-    expect($product->replenisher_id)->toBe($this->a->id);
+    expect($product->distributor_id)->toBe($this->a->id);
 });
 
 test('a company user cannot write a row for another company', function () {
     $this->actingAs($this->ownerA);
 
-    Product::create(['name' => 'Sneaky', 'sku' => 'S-1', 'unit_price' => 5, 'replenisher_id' => $this->b->id]);
+    Product::create(['name' => 'Sneaky', 'sku' => 'S-1', 'unit_price' => 5, 'distributor_id' => $this->b->id]);
 })->throws(AuthorizationException::class);
 
 test('a company user cannot move an existing row to another company', function () {
     $this->actingAs($this->ownerA);
 
     $product = Product::find($this->productA->id);
-    $product->replenisher_id = $this->b->id;
+    $product->distributor_id = $this->b->id;
     $product->save();
 })->throws(AuthorizationException::class);
 
 test('fault company is never filled from the logged in user', function () {
-    expect(Fault::autoFillsReplenisher())->toBeFalse()
-        ->and(Machine::autoFillsReplenisher())->toBeFalse();
+    expect(Fault::autoFillsDistributor())->toBeFalse()
+        ->and(Machine::autoFillsDistributor())->toBeFalse();
 });
 
 test('admin and system code can write for any company', function () {
     $this->actingAs(User::factory()->admin()->create());
 
-    $product = Product::create(['name' => 'Water', 'sku' => 'W-1', 'unit_price' => 10, 'replenisher_id' => $this->b->id]);
+    $product = Product::create(['name' => 'Water', 'sku' => 'W-1', 'unit_price' => 10, 'distributor_id' => $this->b->id]);
 
-    expect($product->replenisher_id)->toBe($this->b->id);
+    expect($product->distributor_id)->toBe($this->b->id);
 });
 
 // ---- Policies -----------------------------------------------------------------------
@@ -155,8 +155,8 @@ test('only admin edits a machine record; the company manages its stock', functio
 });
 
 test('a pending company cannot manage stock or create products yet', function () {
-    $pending = User::factory()->replenisher(ReplenisherStatus::Pending)->create();
-    $machine = Machine::factory()->reserved($pending->ownedReplenisher)->create();
+    $pending = User::factory()->distributor(DistributorStatus::Pending)->create();
+    $machine = Machine::factory()->reserved($pending->ownedDistributor)->create();
 
     expect(Gate::forUser($pending)->denies('manage', $machine))->toBeTrue()
         ->and(Gate::forUser($pending)->denies('create', Product::class))->toBeTrue()

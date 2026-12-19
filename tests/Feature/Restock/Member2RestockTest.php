@@ -3,16 +3,16 @@
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\RestockTask;
 use App\Models\User;
 
 function m2RestockFixture(int $qty = 3): array
 {
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $operator = User::factory()->operator($company)->create();
     $machine = Machine::factory()->active($company)->create(['assigned_operator_id' => $operator->id, 'low_stock_threshold' => 3]);
-    $product = Product::factory()->create(['replenisher_id' => $company->id, 'is_active' => true]);
+    $product = Product::factory()->create(['distributor_id' => $company->id, 'is_active' => true]);
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'product_id' => $product->id, 'slot_code' => 'A1', 'capacity' => 10, 'current_qty' => $qty, 'low_stock_threshold' => 3]);
     return [$company, $operator, $machine, $slot];
 }
@@ -59,7 +59,7 @@ test('member2 company edits assigns and operator completes with stock history', 
 
 test('member2 rejects cross company assignment and unauthorized task access', function () {
     [$company, $operator, $machine, $slot] = m2RestockFixture();
-    $other = Replenisher::factory()->create();
+    $other = Distributor::factory()->create();
     $outsider = User::factory()->operator($other)->create();
     $sameCompanyUnassigned = User::factory()->operator($company)->create();
     $this->actingAs($company->owner)->post(route('company.restock.generate'))->assertRedirect();

@@ -10,6 +10,6 @@ class CompanyRegistrationController extends Controller
 {
     public function create(): View
     {
-        return view('modules.company.register-replenisher');
+        return view('modules.company.register-distributor');
     }
 }

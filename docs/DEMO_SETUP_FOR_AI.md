@@ -183,7 +183,7 @@ Tell the user the app is ready and point them to [DEMO.md](DEMO.md) for the logi
 
 ## Facts the assistant may need
 
-- Demo logins (password `password`): `admin@vendigo.test` (User tab), `pran@vendigo.test` and `akij@vendigo.test` (Replenisher tab), `rahim@vendigo.test` (Operator tab), `nadia@vendigo.test` (User tab).
+- Demo logins (password `password`): `admin@vendigo.test` (User tab), `pran@vendigo.test` and `akij@vendigo.test` (Distributor tab), `rahim@vendigo.test` (Operator tab), `nadia@vendigo.test` (User tab).
 - Sample CSV for the sales import demo: `docs/demo/sales-import-demo.csv` (imports 8 rows, reports 2 bad rows).
 - Seed data comes from `database/data/*.json` through the seeders in `database/seeders`; all are idempotent.
 - Tests use the `vendigo_test` database (configured in `phpunit.xml`); they never touch `vendigo`.

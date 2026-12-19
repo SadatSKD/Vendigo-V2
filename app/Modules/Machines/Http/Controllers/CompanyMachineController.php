@@ -18,7 +18,7 @@ class CompanyMachineController extends Controller
             'status' => ['nullable', 'in:'.implode(',', array_column(OperationalStatus::cases(), 'value'))],
         ]);
 
-        $machines = Machine::with('assignedOperator:id,name')->where('replenisher_id', auth()->user()->companyId())
+        $machines = Machine::with('assignedOperator:id,name')->where('distributor_id', auth()->user()->companyId())
             ->withSum('slots as stock_qty', 'current_qty')->withSum('slots as stock_capacity', 'capacity')
             ->when($f['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w->where('name', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")))
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('operational_status', $s))

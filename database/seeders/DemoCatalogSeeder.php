@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Database\Seeder;
 
 /**
@@ -25,13 +25,13 @@ class DemoCatalogSeeder extends Seeder
         $catalog = json_decode(file_get_contents(database_path('data/demo_catalog.json')), true)['products'];
 
         foreach ($catalog as $key => $list) {
-            $company = Replenisher::query()->where('brand', self::KEYS[$key])->first();
+            $company = Distributor::query()->where('brand', self::KEYS[$key])->first();
             if (! $company) {
                 continue; // the admin demo data has not been seeded
             }
             foreach ($list as $p) {
                 Product::withoutTenancy()->updateOrCreate(
-                    ['replenisher_id' => $company->id, 'sku' => $p['sku']],
+                    ['distributor_id' => $company->id, 'sku' => $p['sku']],
                     ['name' => $p['name'], 'brand' => $p['brand'], 'category' => $p['category'], 'unit_price' => $p['price'], 'is_active' => true],
                 );
             }
@@ -44,7 +44,7 @@ class DemoCatalogSeeder extends Seeder
             }
         });
 
-        Replenisher::query()->whereNull('logo_path')->get()->each(function (Replenisher $company) {
+        Distributor::query()->whereNull('logo_path')->get()->each(function (Distributor $company) {
             $file = 'images/brands/'.(self::LOGOS[$company->brand] ?? '').'.svg';
             if (isset(self::LOGOS[$company->brand]) && is_file(public_path($file))) {
                 $company->forceFill(['logo_path' => $file])->save();

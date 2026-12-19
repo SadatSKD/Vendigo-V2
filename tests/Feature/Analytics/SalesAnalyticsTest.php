@@ -2,19 +2,19 @@
 
 use App\Models\Machine;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\Sale;
 use App\Models\User;
 
 function analyticsCompany(string $code, array $sales): array
 {
-    $company = Replenisher::factory()->create();
-    $owner = User::factory()->replenisher()->create(['replenisher_id' => $company->id]);
+    $company = Distributor::factory()->create();
+    $owner = User::factory()->distributor()->create(['distributor_id' => $company->id]);
     $company->update(['owner_user_id' => $owner->id]);
     $machine = Machine::factory()->active($company)->create(['code' => $code, 'name' => "Machine {$code}"]);
-    $product = Product::factory()->create(['replenisher_id' => $company->id, 'name' => "Product {$code}"]);
+    $product = Product::factory()->create(['distributor_id' => $company->id, 'name' => "Product {$code}"]);
     foreach ($sales as [$daysAgo, $qty, $price]) {
-        Sale::withoutTenancy()->create(['machine_id' => $machine->id, 'product_id' => $product->id, 'replenisher_id' => $company->id, 'quantity' => $qty,
+        Sale::withoutTenancy()->create(['machine_id' => $machine->id, 'product_id' => $product->id, 'distributor_id' => $company->id, 'quantity' => $qty,
             'unit_price' => $price, 'total' => $qty * $price, 'source' => 'manual', 'sold_at' => now()->subDays($daysAgo)->setTime(12, 0)]);
     }
 
@@ -49,13 +49,13 @@ test('a company never sees another company\'s totals, admin sees all', function 
 });
 
 test('top lists are capped at 10 and ordered', function () {
-    $company = Replenisher::factory()->create();
-    $owner = User::factory()->replenisher()->create(['replenisher_id' => $company->id]);
+    $company = Distributor::factory()->create();
+    $owner = User::factory()->distributor()->create(['distributor_id' => $company->id]);
     $company->update(['owner_user_id' => $owner->id]);
     foreach (range(1, 12) as $i) {
         $m = Machine::factory()->active($company)->create(['code' => "VND-T{$i}"]);
-        $p = Product::factory()->create(['replenisher_id' => $company->id]);
-        Sale::withoutTenancy()->create(['machine_id' => $m->id, 'product_id' => $p->id, 'replenisher_id' => $company->id, 'quantity' => $i, 'unit_price' => 10, 'total' => $i * 10, 'source' => 'manual', 'sold_at' => now()->subHour()]);
+        $p = Product::factory()->create(['distributor_id' => $company->id]);
+        Sale::withoutTenancy()->create(['machine_id' => $m->id, 'product_id' => $p->id, 'distributor_id' => $company->id, 'quantity' => $i, 'unit_price' => 10, 'total' => $i * 10, 'source' => 'manual', 'sold_at' => now()->subHour()]);
     }
 
     $this->actingAs($owner)->get(route('company.analytics.index'))

@@ -34,7 +34,7 @@ return [
         ]],
     ],
 
-    'replenisher' => [
+    'distributor' => [
         ['label' => 'Overview', 'items' => [
             ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'company.dashboard'],
             ['label' => 'My machines', 'icon' => 'machine', 'route' => 'company.machines.index'],

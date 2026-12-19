@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -50,12 +50,12 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => Role::Admin]);
     }
 
-    /** A replenisher user who also owns an (approved by default) company. */
-    public function replenisher(ReplenisherStatus $status = ReplenisherStatus::Approved): static
+    /** A distributor user who also owns an (approved by default) company. */
+    public function distributor(DistributorStatus $status = DistributorStatus::Approved): static
     {
-        return $this->state(fn () => ['role' => Role::Replenisher])
+        return $this->state(fn () => ['role' => Role::Distributor])
             ->afterCreating(function (User $user) use ($status) {
-                Replenisher::factory()->create([
+                Distributor::factory()->create([
                     'owner_user_id' => $user->id,
                     'status' => $status,
                 ]);
@@ -63,7 +63,7 @@ class UserFactory extends Factory
     }
 
     /** An operator employed by $company (a new approved company when omitted). Gets a "firstname1234" user_code. */
-    public function operator(?Replenisher $company = null): static
+    public function operator(?Distributor $company = null): static
     {
         return $this->state(function () use ($company) {
             $name = fake()->firstName();
@@ -72,7 +72,7 @@ class UserFactory extends Factory
                 'name' => $name.' '.fake()->lastName(),
                 'role' => Role::Operator,
                 'user_code' => Str::lower(Str::ascii($name)).fake()->unique()->numerify('####'),
-                'replenisher_id' => $company?->id ?? Replenisher::factory(),
+                'distributor_id' => $company?->id ?? Distributor::factory(),
             ];
         });
     }

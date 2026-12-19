@@ -4,7 +4,7 @@
 
     <h2 class="vnd-heading mb-3 text-xl">Companies awaiting approval <span class="text-muted">({{ $pendingCompanies->count() }})</span></h2>
     @if ($pendingCompanies->isEmpty())
-        <x-ui.empty-state icon="building" title="No companies waiting" message="New replenisher sign-ups appear here for review." class="mb-8" />
+        <x-ui.empty-state icon="building" title="No companies waiting" message="New distributor sign-ups appear here for review." class="mb-8" />
     @else
         <x-ui.table class="mb-8">
             <x-slot:head><tr><th>Company</th><th>Owner</th><th>Trade licence</th><th>TIN</th><th>Applied</th><th>Decision</th></tr></x-slot:head>

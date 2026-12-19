@@ -37,7 +37,7 @@ test('every admin page shows data once the demo data is seeded', function (strin
 
 test('seeding everything twice does not duplicate rows', function () {
     $this->seed(DatabaseSeeder::class);
-    $before = collect(['users', 'replenishers', 'machines', 'restock_tasks', 'restock_task_items', 'replenishments', 'replenishment_items', 'restock_notices', 'stock_entries', 'machine_applications', 'machine_allocations', 'payments', 'faults', 'audit_logs', 'settings', 'exports', 'products', 'machine_slots', 'notifications'])
+    $before = collect(['users', 'distributors', 'machines', 'restock_tasks', 'restock_task_items', 'replenishments', 'replenishment_items', 'restock_notices', 'stock_entries', 'machine_applications', 'machine_allocations', 'payments', 'faults', 'audit_logs', 'settings', 'exports', 'products', 'machine_slots', 'notifications'])
         ->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()]);
 
     $this->seed(DatabaseSeeder::class);

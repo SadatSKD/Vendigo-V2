@@ -55,7 +55,7 @@
                     <div class="sm:col-span-2"><dt class="vnd-eyebrow">Address</dt><dd class="mt-1">{{ $machine->address ?: '—' }}</dd></div>
                     <div><dt class="vnd-eyebrow">Contact</dt><dd class="mt-1">{{ $machine->contact_name ?: '—' }}@if ($machine->contact_phone)<span class="block text-muted">{{ $machine->contact_phone }}</span>@endif</dd></div>
                     <div><dt class="vnd-eyebrow">Coordinates</dt><dd class="vnd-num mt-1">{{ $machine->lat !== null ? number_format($machine->lat, 6).', '.number_format($machine->lng, 6) : '—' }}</dd></div>
-                    <div><dt class="vnd-eyebrow">Operated by</dt><dd class="mt-1 font-semibold">{{ $machine->replenisher?->company_name ?? 'Vendigo pool' }}</dd></div>
+                    <div><dt class="vnd-eyebrow">Operated by</dt><dd class="mt-1 font-semibold">{{ $machine->distributor?->company_name ?? 'Vendigo pool' }}</dd></div>
                     <div><dt class="vnd-eyebrow">Operator on site</dt><dd class="mt-1">{{ $machine->assignedOperator ? $machine->assignedOperator->name.' ('.$machine->assignedOperator->user_code.')' : '—' }}</dd></div>
                 </dl>
             </x-ui.card>
@@ -65,8 +65,8 @@
                     <form method="POST" action="{{ route('admin.machines.allocate', $machine) }}" class="space-y-4">
                         @csrf
                         <p class="text-sm text-muted">This machine is in the Vendigo pool. Give it to a company directly (outside the application flow).</p>
-                        <x-ui.field label="Company" name="replenisher_id" required>
-                            <x-ui.select name="replenisher_id" :options="$companyOptions" :selected="old('replenisher_id')" placeholder="Choose an approved company" required />
+                        <x-ui.field label="Company" name="distributor_id" required>
+                            <x-ui.select name="distributor_id" :options="$companyOptions" :selected="old('distributor_id')" placeholder="Choose an approved company" required />
                         </x-ui.field>
                         <label class="flex items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-sm">
                             <input type="checkbox" name="fee_waived" value="1" @checked(old('fee_waived')) class="mt-0.5 rounded border-line bg-surface text-brand focus:ring-brand">
@@ -76,7 +76,7 @@
                     </form>
                 @elseif ($alloc)
                     <dl class="grid gap-4 text-sm sm:grid-cols-3">
-                        <div><dt class="vnd-eyebrow">Company</dt><dd class="mt-1 font-semibold">{{ $alloc->replenisher?->company_name ?? $machine->replenisher?->company_name }}</dd></div>
+                        <div><dt class="vnd-eyebrow">Company</dt><dd class="mt-1 font-semibold">{{ $alloc->distributor?->company_name ?? $machine->distributor?->company_name }}</dd></div>
                         <div><dt class="vnd-eyebrow">Status</dt><dd class="mt-1"><x-ui.badge :status="$alloc->status" dot /></dd></div>
                         <div><dt class="vnd-eyebrow">Valid until</dt><dd class="mt-1">{{ $alloc->valid_until?->format('d M Y') ?? 'Starts when paid' }}@if ($alloc->fee_waived)<span class="block text-xs text-muted">Fee waived</span>@endif</dd></div>
                     </dl>
@@ -95,7 +95,7 @@
                         <summary class="cursor-pointer text-xs font-bold uppercase tracking-wide text-subtle">Earlier allocations</summary>
                         <ul class="mt-2 space-y-1.5">
                             @foreach ($allocations->skip(1) as $a)
-                                <li class="flex justify-between gap-3"><span>{{ $a->replenisher?->company_name }}</span><span class="text-muted">{{ $a->status->label() }} · {{ $a->created_at->format('d M Y') }}</span></li>
+                                <li class="flex justify-between gap-3"><span>{{ $a->distributor?->company_name }}</span><span class="text-muted">{{ $a->status->label() }} · {{ $a->created_at->format('d M Y') }}</span></li>
                             @endforeach
                         </ul>
                     </details>

@@ -13,7 +13,7 @@ use App\Models\MachineApplication;
 use App\Models\MachineSlot;
 use App\Models\Payment;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\Replenishment;
 use App\Models\ReplenishmentItem;
 use App\Models\RestockNotice;
@@ -28,7 +28,7 @@ use Illuminate\Database\QueryException;
 it('can create every model through its factory', function (string $model) {
     expect($model::factory()->create())->toBeInstanceOf($model);
 })->with([
-    User::class, Replenisher::class, Machine::class, MachineApplication::class, MachineAllocation::class,
+    User::class, Distributor::class, Machine::class, MachineApplication::class, MachineAllocation::class,
     Payment::class, Product::class, MachineSlot::class, StockEntry::class, Sale::class, SalesImportBatch::class,
     RestockNotice::class, RestockTask::class, RestockTaskItem::class, Replenishment::class,
     ReplenishmentItem::class, Fault::class, AuditLog::class,
@@ -43,12 +43,12 @@ it('defaults new users to the plain user role and does not let role be mass assi
 it('builds each role through user factory states', function () {
     expect(User::factory()->admin()->create()->isAdmin())->toBeTrue();
 
-    $owner = User::factory()->replenisher()->create();
-    expect($owner->isReplenisher())->toBeTrue()
-        ->and($owner->ownedReplenisher)->not->toBeNull()
-        ->and($owner->companyId())->toBe($owner->ownedReplenisher->id);
+    $owner = User::factory()->distributor()->create();
+    expect($owner->isDistributor())->toBeTrue()
+        ->and($owner->ownedDistributor)->not->toBeNull()
+        ->and($owner->companyId())->toBe($owner->ownedDistributor->id);
 
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $operator = User::factory()->operator($company)->create();
     expect($operator->isOperator())->toBeTrue()
         ->and($operator->companyId())->toBe($company->id)
@@ -64,16 +64,16 @@ it('allows an invited operator to have no password yet', function () {
 });
 
 it('keeps slot products inside the machine owner company', function () {
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $machine = Machine::factory()->active($company)->create();
     $slot = MachineSlot::factory()->for($machine)->create();
 
-    expect($slot->product->replenisher_id)->toBe($company->id)
+    expect($slot->product->distributor_id)->toBe($company->id)
         ->and($machine->slots)->toHaveCount(1);
 });
 
 it('walks the relation graph from a machine', function () {
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $machine = Machine::factory()->active($company)->create();
     $slot = MachineSlot::factory()->for($machine)->create();
     $sale = Sale::factory()->create(['machine_slot_id' => $slot->id]);
@@ -81,7 +81,7 @@ it('walks the relation graph from a machine', function () {
     $notice = RestockNotice::factory()->create(['machine_id' => $machine->id]);
 
     $machine->refresh();
-    expect($machine->replenisher->is($company))->toBeTrue()
+    expect($machine->distributor->is($company))->toBeTrue()
         ->and($machine->sales->pluck('id'))->toContain($sale->id)
         ->and($machine->faults->pluck('id'))->toContain($fault->id)
         ->and($machine->restockNotices->pluck('id'))->toContain($notice->id)

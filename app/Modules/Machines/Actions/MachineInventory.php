@@ -7,7 +7,7 @@ use App\Enums\MachineLifecycle;
 use App\Events\MachineUpdated;
 use App\Models\Machine;
 use App\Models\MachineAllocation;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Modules\Machines\Support\MachineCodeGenerator;
 use App\Services\AuditLogger;
 use App\Services\MachineStatusService;
@@ -75,11 +75,11 @@ class MachineInventory
             throw ValidationException::withMessages(['machine' => "{$machine->code} is {$machine->lifecycle->label()}. Only machines in the pool or suspended can be retired."]);
         }
 
-        $company = $machine->replenisher_id;
+        $company = $machine->distributor_id;
 
         DB::transaction(function () use ($machine) {
             $this->endOpenAllocations($machine, AllocationStatus::Ended);
-            $machine->forceFill(['lifecycle' => MachineLifecycle::Retired, 'replenisher_id' => null, 'assigned_operator_id' => null])->save();
+            $machine->forceFill(['lifecycle' => MachineLifecycle::Retired, 'distributor_id' => null, 'assigned_operator_id' => null])->save();
         });
 
         $this->audit->log('machine.retired', $machine, ['previous_company_id' => $company]);
@@ -108,22 +108,22 @@ class MachineInventory
      * Normal: allocation pending payment, machine `reserved` (BR-4, it does not sell yet).
      * Fee waived (demo shortcut): allocation active for the authority period, machine `active` at once.
      */
-    public function allocate(Machine $machine, Replenisher $company, bool $feeWaived): MachineAllocation
+    public function allocate(Machine $machine, Distributor $company, bool $feeWaived): MachineAllocation
     {
         if (! $company->isApproved()) {
-            throw ValidationException::withMessages(['replenisher_id' => 'Only approved companies can be given a machine.']);
+            throw ValidationException::withMessages(['distributor_id' => 'Only approved companies can be given a machine.']);
         }
 
         $allocation = DB::transaction(function () use ($machine, $company, $feeWaived) {
             $locked = Machine::withoutTenancy()->whereKey($machine->id)->lockForUpdate()->firstOrFail();
 
-            if ($locked->lifecycle !== MachineLifecycle::Available || $locked->replenisher_id !== null) {
-                throw ValidationException::withMessages(['replenisher_id' => "{$machine->code} is no longer in the pool."]);
+            if ($locked->lifecycle !== MachineLifecycle::Available || $locked->distributor_id !== null) {
+                throw ValidationException::withMessages(['distributor_id' => "{$machine->code} is no longer in the pool."]);
             }
 
             $allocation = MachineAllocation::create([
                 'machine_id' => $machine->id,
-                'replenisher_id' => $company->id,
+                'distributor_id' => $company->id,
                 'status' => $feeWaived ? AllocationStatus::Active : AllocationStatus::PendingPayment,
                 'fee_waived' => $feeWaived,
                 'starts_at' => $feeWaived ? now() : null,
@@ -131,7 +131,7 @@ class MachineInventory
             ]);
 
             $machine->forceFill([
-                'replenisher_id' => $company->id,
+                'distributor_id' => $company->id,
                 'lifecycle' => $feeWaived ? MachineLifecycle::Active : MachineLifecycle::Reserved,
             ])->save();
 
@@ -168,11 +168,11 @@ class MachineInventory
             throw ValidationException::withMessages(['machine' => 'Only a reserved machine with an unpaid manual allocation can be released. Application allocations are handled on the Approvals page.']);
         }
 
-        $company = $machine->replenisher_id;
+        $company = $machine->distributor_id;
 
         DB::transaction(function () use ($machine, $allocation) {
             $allocation->forceFill(['status' => AllocationStatus::Ended])->save();
-            $machine->forceFill(['lifecycle' => MachineLifecycle::Available, 'replenisher_id' => null, 'assigned_operator_id' => null])->save();
+            $machine->forceFill(['lifecycle' => MachineLifecycle::Available, 'distributor_id' => null, 'assigned_operator_id' => null])->save();
         });
 
         $this->audit->log('machine.allocation_released', $machine, ['company_id' => $company, 'allocation_id' => $allocation->id]);
@@ -227,7 +227,7 @@ class MachineInventory
         }
     }
 
-    private function authorityMonths(Replenisher $company): int
+    private function authorityMonths(Distributor $company): int
     {
         return max(1, (int) $this->settings->get('authority_months', $company->id, 12));
     }

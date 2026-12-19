@@ -3,7 +3,7 @@
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -20,9 +20,9 @@ afterEach(fn () => $this->truncateTablesForAllConnections());
 
 test('two simultaneous purchases of the last item produce exactly one sale', function () {
     config(['vendigo.simulator.key' => 'demo-simulator-key']);
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $machine = Machine::factory()->active($company)->create(['code' => 'VND-9001']);
-    $product = Product::factory()->create(['replenisher_id' => $company->id, 'unit_price' => 30]);
+    $product = Product::factory()->create(['distributor_id' => $company->id, 'unit_price' => 30]);
     MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'A1', 'product_id' => $product->id, 'capacity' => 10, 'current_qty' => 1]);
 
     $script = base_path('tests/Support/buy.php');

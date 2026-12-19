@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Event;
 
 /** Offline detection (assignment Module 2) · Member 1 · Eeshan */
 beforeEach(function () {
-    $this->owner = User::factory()->replenisher()->create();
-    $this->company = $this->owner->ownedReplenisher;
+    $this->owner = User::factory()->distributor()->create();
+    $this->company = $this->owner->ownedDistributor;
     app(SettingsService::class)->set('offline_after_hours', 24); // platform N
 });
 
@@ -57,7 +57,7 @@ test('only selling machines are checked (reserved, suspended and pool machines a
 
 test('N comes from the company setting first, then the platform setting', function () {
     app(SettingsService::class)->set('offline_after_hours', 2, $this->company->id); // this company: 2 hours
-    $other = User::factory()->replenisher()->create()->ownedReplenisher;
+    $other = User::factory()->distributor()->create()->ownedDistributor;
     $ours = Machine::factory()->active($this->company)->create(['last_reported_at' => now()->subHours(3)]);
     $theirs = Machine::factory()->active($other)->create(['last_reported_at' => now()->subHours(3)]);
 

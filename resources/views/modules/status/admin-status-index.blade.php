@@ -18,7 +18,7 @@
             @foreach ($machines as $m)
                 <tr>
                     <td data-label="Machine"><a href="{{ route('finder.show', $m->code) }}" class="font-bold hover:text-brand">{{ $m->name }}</a><p class="text-xs text-subtle">{{ $m->code }}</p></td>
-                    <td data-label="Company">{{ $m->replenisher?->brand ?: $m->replenisher?->company_name ?: '—' }}</td>
+                    <td data-label="Company">{{ $m->distributor?->brand ?: $m->distributor?->company_name ?: '—' }}</td>
                     <td data-label="Status"><x-ui.badge :status="$m->operational_status" dot /></td>
                     <td data-label="Stock" class="min-w-32">
                         @if ($m->stock_capacity)

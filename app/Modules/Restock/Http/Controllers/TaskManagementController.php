@@ -29,15 +29,15 @@ class TaskManagementController extends Controller
 
     private function manager(User $user, ?int $companyId = null): void
     {
-        abort_unless($user->isAdmin() || ($user->isReplenisher() && $user->ownedReplenisher?->isApproved()
+        abort_unless($user->isAdmin() || ($user->isDistributor() && $user->ownedDistributor?->isApproved()
             && ($companyId === null || $user->companyId() === $companyId)), 403);
     }
 
     private function viewTask(User $user, RestockTask $task): void
     {
         $this->authorize('view', $task);
-        abort_unless($user->isAdmin() || ($user->companyId() === $task->replenisher_id
-            && ($user->isReplenisher() || ($user->isOperator() && $task->operator_id === $user->id))), 403);
+        abort_unless($user->isAdmin() || ($user->companyId() === $task->distributor_id
+            && ($user->isDistributor() || ($user->isOperator() && $task->operator_id === $user->id))), 403);
     }
 
     private function fail(string $field, string $message): never
@@ -56,7 +56,7 @@ class TaskManagementController extends Controller
             ->when($filters['operator'] ?? null, fn ($q, $term) => $q->whereHas('operator', fn ($u) => $u->where('name', 'like', '%'.$term.'%')))
             ->when($filters['status'] ?? null, fn ($q, $status) => $status === 'assigned' ? $q->where('status', 'pending')->whereNotNull('operator_id') : $q->where('status', $status))
             ->orderByRaw("case when status in ('pending','in_progress') then 0 else 1 end")->latest('id')->paginate(20)->withQueryString();
-        $machines = $user->isOperator() ? collect() : Machine::active()->whereNotNull('replenisher_id')->orderBy('code')->get();
+        $machines = $user->isOperator() ? collect() : Machine::active()->whereNotNull('distributor_id')->orderBy('code')->get();
         $notices = $user->isOperator() ? collect() : RestockNotice::with('machine')->where('status', '!=', 'closed')->latest()->limit(30)->get();
 
         return view('modules.restock.management-index', compact('tasks', 'machines', 'notices') + ['area' => $this->area($request)]);
@@ -66,7 +66,7 @@ class TaskManagementController extends Controller
     {
         $this->viewTask($request->user(), $task);
         $task->load(['machine', 'items.slot', 'items.product', 'operator']);
-        $operators = $request->user()->isOperator() ? collect() : User::where('role', 'operator')->where('status', 'active')->where('replenisher_id', $task->replenisher_id)->orderBy('name')->get();
+        $operators = $request->user()->isOperator() ? collect() : User::where('role', 'operator')->where('status', 'active')->where('distributor_id', $task->distributor_id)->orderBy('name')->get();
 
         return view('modules.restock.management-show', compact('task', 'operators') + ['area' => $this->area($request)]);
     }
@@ -84,7 +84,7 @@ class TaskManagementController extends Controller
         $this->manager($request->user());
         $data = $request->validate(['machine_code' => ['required', 'string', 'max:100']]);
         $machine = Machine::where('code', $data['machine_code'])->firstOrFail();
-        $this->manager($request->user(), $machine->replenisher_id);
+        $this->manager($request->user(), $machine->distributor_id);
         $task = $generator->generate($machine, false);
         if (! $task) {
             return back()->withErrors(['machine_code' => 'No eligible unplanned slots on this machine.']);
@@ -99,7 +99,7 @@ class TaskManagementController extends Controller
             $machine = Machine::whereKey($task->machine_id)->lockForUpdate()->firstOrFail();
             $locked = RestockTask::whereKey($task->id)->lockForUpdate()->firstOrFail();
             $this->viewTask($actor, $locked);
-            abort_unless($machine->replenisher_id === $locked->replenisher_id, 409, 'Machine ownership changed.');
+            abort_unless($machine->distributor_id === $locked->distributor_id, 409, 'Machine ownership changed.');
 
             return $action($locked, $machine);
         });
@@ -114,14 +114,14 @@ class TaskManagementController extends Controller
 
     private function activeMachine(Machine $machine): void
     {
-        if (! $machine->isSelling() || ! $machine->replenisher?->isApproved()) {
+        if (! $machine->isSelling() || ! $machine->distributor?->isApproved()) {
             $this->fail('task', 'Machine or company is not active.');
         }
     }
 
     public function edit(RestockActionRequest $request, RestockTask $task, AuditLogger $audit)
     {
-        $this->manager($request->user(), $task->replenisher_id);
+        $this->manager($request->user(), $task->distributor_id);
         $this->locked($task, $request->user(), function ($task, $machine) use ($request, $audit) {
             $this->pending($task);
             $this->activeMachine($machine);
@@ -142,12 +142,12 @@ class TaskManagementController extends Controller
 
     public function assign(RestockActionRequest $request, RestockTask $task, AuditLogger $audit, NotificationService $notifications)
     {
-        $this->manager($request->user(), $task->replenisher_id);
+        $this->manager($request->user(), $task->distributor_id);
         $this->locked($task, $request->user(), function ($task, $machine) use ($request, $audit, $notifications) {
             $this->pending($task);
             $this->activeMachine($machine);
             $data = $request->validated();
-            $operator = User::whereKey($data['operator_id'])->where('replenisher_id', $task->replenisher_id)->where('role', 'operator')->where('status', 'active')->first();
+            $operator = User::whereKey($data['operator_id'])->where('distributor_id', $task->distributor_id)->where('role', 'operator')->where('status', 'active')->first();
             if (! $operator) {
                 $this->fail('operator_id', 'Choose an active operator from this company.');
             }
@@ -176,7 +176,7 @@ class TaskManagementController extends Controller
 
     public function cancel(Request $request, RestockTask $task, AuditLogger $audit, MachineStatusService $status)
     {
-        $this->manager($request->user(), $task->replenisher_id);
+        $this->manager($request->user(), $task->distributor_id);
         $this->locked($task, $request->user(), function ($task, $machine) use ($audit, $status) {
             if (! in_array($task->status, [TaskStatus::Pending, TaskStatus::InProgress], true)) {
                 $this->fail('task', 'Task is already closed.');
@@ -216,7 +216,7 @@ class TaskManagementController extends Controller
             // Existing recorder writes replenishment history and changes stock through StockService.
             $recorder->record($task, $payload, $request->user());
             $status->refresh($machine->refresh());
-            $owner = $machine->replenisher?->owner;
+            $owner = $machine->distributor?->owner;
             if ($owner) {
                 app(NotificationService::class)->send($owner, 'restock.completed', ['title' => $machine->code.' restocked', 'body' => $request->user()->name.' finished the restock.', 'url' => route('company.restock.show', $task)]);
             }

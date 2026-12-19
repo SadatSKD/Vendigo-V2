@@ -6,7 +6,7 @@ class UpdateStockRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        return $user && $user->isActive() && ($user->isAdmin() || $user->isOperator() || $user->isReplenisher());
+        return $user && $user->isActive() && ($user->isAdmin() || $user->isOperator() || $user->isDistributor());
     }
     public function rules(): array
     {

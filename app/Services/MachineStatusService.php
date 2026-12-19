@@ -75,7 +75,7 @@ class MachineStatusService
             return;
         }
 
-        $owner = $machine->replenisher?->owner;
+        $owner = $machine->distributor?->owner;
 
         if ($owner) {
             $this->notifications->send($owner, 'machine.'.$status->value, [

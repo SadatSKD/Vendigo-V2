@@ -38,8 +38,8 @@ class AuditLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 }

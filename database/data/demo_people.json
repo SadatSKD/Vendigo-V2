@@ -1,5 +1,5 @@
 {
-  "_readme": "Demo people for the admin panel. Loaded by DemoAdminDataSeeder. All demo logins use the password 'password' (dev only). 'users' are regular accounts (applicants, fault reporters). 'companies' are extra replenishers beyond PRAN and Akij (pending ones appear under Approvals). 'operators' belong to PRAN or Akij and are assigned the listed machines; they log in on the Operator tab with their user_code.",
+  "_readme": "Demo people for the admin panel. Loaded by DemoAdminDataSeeder. All demo logins use the password 'password' (dev only). 'users' are regular accounts (applicants, fault reporters). 'companies' are extra distributors beyond PRAN and Akij (pending ones appear under Approvals). 'operators' belong to PRAN or Akij and are assigned the listed machines; they log in on the Operator tab with their user_code.",
   "users": [
     { "key": "nadia", "name": "Nadia Rahman", "email": "nadia@vendigo.test", "phone": "01711000001" },
     { "key": "tanvir", "name": "Tanvir Hasan", "email": "tanvir@vendigo.test", "phone": "01711000002" },

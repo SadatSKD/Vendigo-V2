@@ -19,7 +19,7 @@ class RestockTaskPolicy extends TenantPolicy
 
     public function create(User $user): bool
     {
-        return $user->isReplenisher() && (bool) $user->ownedReplenisher?->isApproved();
+        return $user->isDistributor() && (bool) $user->ownedDistributor?->isApproved();
     }
 
     public function assign(User $user, RestockTask $task): bool

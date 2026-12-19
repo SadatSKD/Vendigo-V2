@@ -8,7 +8,7 @@ use App\Modules\Restock\Services\TaskGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * M3-2 "Restock notice" button (replenisher, on one of their machines): creates a notice and a task with suggested
+ * M3-2 "Restock notice" button (distributor, on one of their machines): creates a notice and a task with suggested
  * quantities, hands it to the machine's operator at once, and tells everyone live.
  */
 class RestockNoticeController extends Controller
@@ -16,7 +16,7 @@ class RestockNoticeController extends Controller
     public function store(Machine $machine, TaskGenerator $generator): RedirectResponse
     {
         $user = auth()->user();
-        abort_unless($user->isReplenisher() && $user->ownedReplenisher?->isApproved() && $user->companyId() === $machine->replenisher_id, 403);
+        abort_unless($user->isDistributor() && $user->ownedDistributor?->isApproved() && $user->companyId() === $machine->distributor_id, 403);
 
         $task = $generator->generate($machine, false);
 

@@ -60,7 +60,7 @@ class FaultController extends Controller
     public function show(Request $request, Fault $fault): View
     {
         $this->authorize('view', $fault);
-        $fault->load(['machine:id,code,name,address,replenisher_id', 'replenisher:id,company_name,brand', 'reporter:id,name,role', 'assignee:id,name,user_code', 'closer:id,name']);
+        $fault->load(['machine:id,code,name,address,distributor_id', 'distributor:id,company_name,brand', 'reporter:id,name,role', 'assignee:id,name,user_code', 'closer:id,name']);
         $actions = $this->workflow->actionsFor($fault, $request->user());
 
         return view('modules.faults.fault-show', [
@@ -120,7 +120,7 @@ class FaultController extends Controller
 
         return match ($user->role) {
             Role::Admin => Machine::query()->tap($inService),
-            Role::Replenisher => Machine::query()->tap($inService),               // tenant scope = own company
+            Role::Distributor => Machine::query()->tap($inService),               // tenant scope = own company
             Role::Operator => Machine::query()->tap($inService)->where('assigned_operator_id', $user->id),
             default => Machine::withoutTenancy()->visibleOnMap(),
         };
@@ -130,7 +130,7 @@ class FaultController extends Controller
     {
         return route(match ($user->role) {
             Role::Admin => 'admin.faults.index',
-            Role::Replenisher => 'company.faults.index',
+            Role::Distributor => 'company.faults.index',
             Role::Operator => 'operator.faults.index',
             default => 'account.faults.index',
         });

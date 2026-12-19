@@ -12,7 +12,7 @@ class AdminExportController extends Controller
     public function index(): View
     {
         return view('modules.settings.admin-exports-index', [
-            'exports' => Export::withoutTenancy()->with(['user:id,name', 'replenisher:id,company_name,brand'])->latest()->get(),
+            'exports' => Export::withoutTenancy()->with(['user:id,name', 'distributor:id,company_name,brand'])->latest()->get(),
         ]);
     }
 }

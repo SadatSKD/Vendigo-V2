@@ -14,7 +14,7 @@ class RestockNoticeFactory extends Factory
     {
         return [
             'machine_id' => Machine::factory()->active(),
-            'replenisher_id' => fn (array $a) => Machine::find($a['machine_id'])->replenisher_id,
+            'distributor_id' => fn (array $a) => Machine::find($a['machine_id'])->distributor_id,
             'reason' => fake()->sentence(6),
             'status' => NoticeStatus::Open,
         ];

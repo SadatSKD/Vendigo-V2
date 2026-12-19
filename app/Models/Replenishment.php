@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\ReplenishmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Replenishment extends Model
 {
     /** @use HasFactory<ReplenishmentFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     protected $guarded = ['id'];
 
@@ -32,9 +32,9 @@ class Replenishment extends Model
         return $this->belongsTo(Machine::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function operator(): BelongsTo

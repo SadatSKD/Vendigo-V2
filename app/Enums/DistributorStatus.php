@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum ReplenisherStatus: string
+enum DistributorStatus: string
 {
     case Pending = 'pending';
     case Approved = 'approved';

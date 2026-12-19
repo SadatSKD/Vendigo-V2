@@ -27,7 +27,7 @@ class RestockDispatcher
         $machine = Machine::withoutTenancy()->find($task->machine_id);
 
         $operator = $machine?->assigned_operator_id && ! $task->operator_id
-            ? User::whereKey($machine->assigned_operator_id)->where('role', 'operator')->where('status', 'active')->where('replenisher_id', $task->replenisher_id)->first()
+            ? User::whereKey($machine->assigned_operator_id)->where('role', 'operator')->where('status', 'active')->where('distributor_id', $task->distributor_id)->first()
             : null;
 
         if ($operator && $task->status === TaskStatus::Pending) {
@@ -45,8 +45,8 @@ class RestockDispatcher
         }
         event(new TaskUpdated($task->refresh()));
 
-        if (! $operator && $machine?->replenisher?->owner) {
-            $this->notifications->send($machine->replenisher->owner, 'restock.unassigned', [
+        if (! $operator && $machine?->distributor?->owner) {
+            $this->notifications->send($machine->distributor->owner, 'restock.unassigned', [
                 'title' => 'Restock task needs an operator',
                 'body' => "{$machine->code} needs restocking but has no operator assigned.",
                 'url' => route('company.restock.show', $task),

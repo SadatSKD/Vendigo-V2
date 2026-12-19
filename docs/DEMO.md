@@ -34,11 +34,11 @@ On the login page pick the tab that matches the role.
 | Role | Tab | Email | What you see |
 |---|---|---|---|
 | Admin | **User** | `admin@vendigo.test` | Everything, all companies |
-| Company PRAN | **Replenisher** | `pran@vendigo.test` | PRAN machines, stock, restock, sales, analytics |
-| Company Akij | **Replenisher** | `akij@vendigo.test` | Same screens, different data |
+| Company PRAN | **Distributor** | `pran@vendigo.test` | PRAN machines, stock, restock, sales, analytics |
+| Company Akij | **Distributor** | `akij@vendigo.test` | Same screens, different data |
 | Operator | **Operator** | `rahim@vendigo.test` | PRAN operator with restock tasks (use a phone-size window) |
 | User | **User** | `nadia@vendigo.test` | A normal visitor account |
-| Applicant companies | Replenisher | `bengal@`, `freshbite@`, `dhakadairy@`, `quickmunch@`, `sunrise@` `vendigo.test` | Pending, rejected or suspended: for the admin approval demo |
+| Applicant companies | Distributor | `bengal@`, `freshbite@`, `dhakadairy@`, `quickmunch@`, `sunrise@` `vendigo.test` | Pending, rejected or suspended: for the admin approval demo |
 
 The public finder (`/machines`) needs **no login**.
 
@@ -63,7 +63,7 @@ The public finder (`/machines`) needs **no login**.
 
 1. **Guest finder (2 min)** Open http://localhost:8000/machines without logging in. Type `water`, set the filter to "Available to buy from", pick a brand. Hover a pin (name, brand, products with prices). Click a pin, then **Get directions** and type "Dhaka Medical College". Say: no stock numbers or sales are exposed.
 2. **Buy from a machine (2 min)** Click **Open demo machine** (or http://localhost:8001/?machine=VND-0005). Tap two or three items, pay with **Cash**, show the change and the receipt.
-3. **Company side (3 min)** In the other profile log in as `pran@vendigo.test` (Replenisher tab). Show the Live dashboard: the sale you just made appears. Open **Analytics** (change the range, top 10 lists, ticker). Open **Sales > Add sales**: add one sale by hand, then import `docs/demo/sales-import-demo.csv`: it imports 8 and reports the 2 bad rows (row 8 "six", row 10 unknown machine; row 1 is the header) with a downloadable error report.
+3. **Company side (3 min)** In the other profile log in as `pran@vendigo.test` (Distributor tab). Show the Live dashboard: the sale you just made appears. Open **Analytics** (change the range, top 10 lists, ticker). Open **Sales > Add sales**: add one sale by hand, then import `docs/demo/sales-import-demo.csv`: it imports 8 and reports the 2 bad rows (row 8 "six", row 10 unknown machine; row 1 is the header) with a downloadable error report.
 4. **Restock and operator phone (3 min)** Open the operator in the Incognito window at phone size (F12, then Ctrl+Shift+M, 360 px), login `rahim@vendigo.test` (Operator tab) and open **My tasks**. As PRAN go to **My machines** and press **Restock notice** on a machine that has no open task: the task appears on the operator page by itself. On the phone: **Collect** each item, enter quantities, **Done**. Back as PRAN show stock raised and the machine back to Normal.
 5. **Admin (optional, 1 min)** `admin@vendigo.test`: Approvals (approve or reject a pending company), Machines, Analytics for all companies.
 

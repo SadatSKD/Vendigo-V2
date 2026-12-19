@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Login by email OR operator ID (user_code), on one of three tabs:
- * user (also admins), replenisher, operator.
+ * user (also admins), distributor, operator.
  */
 class LoginRequest extends FormRequest
 {
@@ -33,7 +33,7 @@ class LoginRequest extends FormRequest
         return [
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
-            'account' => ['nullable', Rule::in(['user', 'replenisher', 'operator'])],
+            'account' => ['nullable', Rule::in(['user', 'distributor', 'operator'])],
         ];
     }
 
@@ -76,7 +76,7 @@ class LoginRequest extends FormRequest
     protected function matchesTab(User $user): bool
     {
         return match ($this->input('account', 'user')) {
-            'replenisher' => $user->role === Role::Replenisher,
+            'distributor' => $user->role === Role::Distributor,
             'operator' => $user->role === Role::Operator,
             default => in_array($user->role, [Role::User, Role::Admin], true),
         };

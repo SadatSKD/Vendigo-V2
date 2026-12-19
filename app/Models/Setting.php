@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** key/value settings. replenisher_id NULL = platform-wide. Read/write via SettingsService. */
+/** key/value settings. distributor_id NULL = platform-wide. Read/write via SettingsService. */
 class Setting extends Model
 {
     protected $guarded = ['id'];
@@ -15,8 +15,8 @@ class Setting extends Model
         return ['value' => 'json'];
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 }

@@ -22,10 +22,10 @@ class RestockNoticeCreated implements ShouldBroadcastNow
 
         $operatorIds = $machine?->assigned_operator_id
             ? [$machine->assigned_operator_id]
-            : User::where('replenisher_id', $this->notice->replenisher_id)->where('role', 'operator')->pluck('id')->all();
+            : User::where('distributor_id', $this->notice->distributor_id)->where('role', 'operator')->pluck('id')->all();
 
         return [
-            new PrivateChannel("replenisher.{$this->notice->replenisher_id}"),
+            new PrivateChannel("distributor.{$this->notice->distributor_id}"),
             ...array_map(fn ($id) => new PrivateChannel("operator.$id"), $operatorIds),
         ];
     }

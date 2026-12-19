@@ -78,7 +78,7 @@ vendigo/
 â”‚  â”œâ”€ Services/               # shared seams (Â§11)  â† thin defaults by skeleton
 â”‚  â”œâ”€ Integrations/           # API adapters + fakes (Â§12)
 â”‚  â”œâ”€ Events/                 # broadcast events (Â§13)
-â”‚  â”œâ”€ Support/                # BelongsToReplenisher trait, helpers
+â”‚  â”œâ”€ Support/                # BelongsToDistributor trait, helpers
 â”‚  â””â”€ Modules/                # â˜… one folder per feature, one owner each
 â”‚     â”œâ”€ Machines/            #  M1-1   (Http/Controllers, Http/Requests, Actions)
 â”‚     â”œâ”€ Stock/               #  M1-2
@@ -178,37 +178,37 @@ Google Maps JS needs a key even in development (domain-restrict it to `localhost
 
 ## 6. Database (written once by the skeleton)
 
-Conventions: `id` bigint, `created_at/updated_at` on every table, money as `decimal(12,2)` BDT, enums as PHP backed enums stored as strings, `replenisher_id` on every tenant table (indexed).
+Conventions: `id` bigint, `created_at/updated_at` on every table, money as `decimal(12,2)` BDT, enums as PHP backed enums stored as strings, `distributor_id` on every tenant table (indexed).
 `â˜…` = tenant table (gets the global scope). **Primary feature** = who builds the UI/logic around it (anyone may *read*).
 
 | Table | Key columns | Primary feature |
 |---|---|---|
-| `users` | name, email (unique), phone, password (nullable until operator sets it), `role` (admin/replenisher/operator/user), `user_code` (unique, nullable; operators), `replenisher_id` (operators â†’ their company), `status` (active/inactive), invite_token_hash, invite_expires_at, last_login_at | S-1 / M1-4 |
-| `replenishers` | owner_user_id, company_name, brand, trade_license_no, tin, address, phone, email, logo_path, `status` (pending/approved/rejected/suspended), reviewed_by, reviewed_at, review_note | M1-4 (form) / M2-1 (approval) |
-| `machines` | code (unique `VND-0001`), name, model, address, lat, lng, contact_name, contact_phone, `lifecycle` (available/reserved/active/suspended/retired), `operational_status` (cached), `replenisher_id` null = Vendigo pool, assigned_operator_id, api_token_hash, last_reported_at, low_stock_threshold null, soft deletes | M1-1 |
+| `users` | name, email (unique), phone, password (nullable until operator sets it), `role` (admin/distributor/operator/user), `user_code` (unique, nullable; operators), `distributor_id` (operators â†’ their company), `status` (active/inactive), invite_token_hash, invite_expires_at, last_login_at | S-1 / M1-4 |
+| `distributors` | owner_user_id, company_name, brand, trade_license_no, tin, address, phone, email, logo_path, `status` (pending/approved/rejected/suspended), reviewed_by, reviewed_at, review_note | M1-4 (form) / M2-1 (approval) |
+| `machines` | code (unique `VND-0001`), name, model, address, lat, lng, contact_name, contact_phone, `lifecycle` (available/reserved/active/suspended/retired), `operational_status` (cached), `distributor_id` null = Vendigo pool, assigned_operator_id, api_token_hash, last_reported_at, low_stock_threshold null, soft deletes | M1-1 |
 | `machine_applications` | applicant_user_id, machine_id, business_name, business_type, trade_license_no, address, phone, message, `status` (submitted/more_info_requested/approved/rejected/paid/cancelled), admin_note, reviewed_by, reviewed_at. **Unique (applicant_user_id, machine_id)** | M2-1 |
-| `machine_allocations` â˜… | machine_id, replenisher_id, application_id null, starts_at, valid_until, `status` (pending_payment/active/expired/suspended/ended), fee_waived, suspended_reason | M2-1 / M2-4 |
-| `payments` | payer_user_id, replenisher_id null, payable_type, payable_id (application or allocation), kind (application_fee/renewal_fee), amount, currency, gateway, tran_id (unique), val_id, `status` (pending/paid/failed/cancelled), paid_at, gateway_payload json, receipt_no (unique) | M2-1 |
-| `products` â˜… | replenisher_id, name, brand, category, sku, unit_price, image_path, is_active | M4-1 |
+| `machine_allocations` â˜… | machine_id, distributor_id, application_id null, starts_at, valid_until, `status` (pending_payment/active/expired/suspended/ended), fee_waived, suspended_reason | M2-1 / M2-4 |
+| `payments` | payer_user_id, distributor_id null, payable_type, payable_id (application or allocation), kind (application_fee/renewal_fee), amount, currency, gateway, tran_id (unique), val_id, `status` (pending/paid/failed/cancelled), paid_at, gateway_payload json, receipt_no (unique) | M2-1 |
+| `products` â˜… | distributor_id, name, brand, category, sku, unit_price, image_path, is_active | M4-1 |
 | `machine_slots` | machine_id, slot_code, product_id, capacity, current_qty, low_stock_threshold null. **Unique (machine_id, slot_code)** | M4-1 (setup) / M1-2 (qty) |
 | `stock_entries` | machine_slot_id, machine_id, qty_before, qty_after, source (manual/api/restock/sale), recorded_by null, recorded_at | M1-2 |
-| `sales` â˜… | machine_id, machine_slot_id, product_id, replenisher_id, quantity, unit_price, total, source (simulator/manual/csv), sold_at, import_batch_id null | M3-3 |
-| `sales_import_batches` â˜… | replenisher_id, uploaded_by, filename, rows_total, rows_ok, rows_failed, errors json | M3-3 |
-| `restock_notices` â˜… | machine_id, replenisher_id, created_by null (null = auto), reason, status (open/acknowledged/closed) | M3-2 |
-| `restock_tasks` â˜… | machine_id, replenisher_id, operator_id null, notice_id null, source (auto/notice/manual), status (pending/in_progress/completed/cancelled), scheduled_for, started_at, completed_at | M3-2 |
+| `sales` â˜… | machine_id, machine_slot_id, product_id, distributor_id, quantity, unit_price, total, source (simulator/manual/csv), sold_at, import_batch_id null | M3-3 |
+| `sales_import_batches` â˜… | distributor_id, uploaded_by, filename, rows_total, rows_ok, rows_failed, errors json | M3-3 |
+| `restock_notices` â˜… | machine_id, distributor_id, created_by null (null = auto), reason, status (open/acknowledged/closed) | M3-2 |
+| `restock_tasks` â˜… | machine_id, distributor_id, operator_id null, notice_id null, source (auto/notice/manual), status (pending/in_progress/completed/cancelled), scheduled_for, started_at, completed_at | M3-2 |
 | `restock_task_items` | restock_task_id, machine_slot_id, product_id, suggested_qty, restocked_qty null, collected_at null, done_at null | M3-2 |
-| `replenishments` â˜… | restock_task_id null, machine_id, replenisher_id, operator_id, performed_at | M4-2 (written by M3-2) |
+| `replenishments` â˜… | restock_task_id null, machine_id, distributor_id, operator_id, performed_at | M4-2 (written by M3-2) |
 | `replenishment_items` | replenishment_id, machine_slot_id, product_id, qty_before, qty_added, qty_after | M4-2 |
-| `faults` | machine_id, replenisher_id null (pool machines), reported_by null, reporter_name, reporter_contact, source (web/qr), type, category (minor/hardware), severity (low/medium/high), description, `status` (reported/assigned/escalated/resolved/closed), assigned_to null, escalated_at, resolution_notes, resolved_at, closed_at, closed_by | M1-3 |
+| `faults` | machine_id, distributor_id null (pool machines), reported_by null, reporter_name, reporter_contact, source (web/qr), type, category (minor/hardware), severity (low/medium/high), description, `status` (reported/assigned/escalated/resolved/closed), assigned_to null, escalated_at, resolution_notes, resolved_at, closed_at, closed_by | M1-3 |
 | `notifications` | Laravel's standard table (uuid, type, notifiable, data json, read_at) | M2-3 |
-| `audit_logs` | user_id null, replenisher_id null, action (string, dotted: `machine.updated`), subject_type, subject_id, meta json (before/after), ip, user_agent, created_at (no updated_at; **no update/delete ever**) | S-7 writes / M4-3 reads |
-| `settings` | replenisher_id null (null = platform), key, value json. **Unique (replenisher_id, key)** | M4-4 |
-| `exports` | user_id, replenisher_id, dataset, format (csv/sheets), status, file_path, sheet_url | M4-4 |
+| `audit_logs` | user_id null, distributor_id null, action (string, dotted: `machine.updated`), subject_type, subject_id, meta json (before/after), ip, user_agent, created_at (no updated_at; **no update/delete ever**) | S-7 writes / M4-3 reads |
+| `settings` | distributor_id null (null = platform), key, value json. **Unique (distributor_id, key)** | M4-4 |
+| `exports` | user_id, distributor_id, dataset, format (csv/sheets), status, file_path, sheet_url | M4-4 |
 | `jobs`, `failed_jobs`, `sessions`, `cache`, â€¦ | Laravel standard | â€” |
 
 Settings keys (seeded): `platform.application_fee=5000`, `platform.renewal_fee=5000`, `platform.authority_days=365`, `platform.low_stock_default=3`, `platform.offline_hours=24`; company overrides: `low_stock_default`, `offline_hours`.
 
-Important indexes: `machines(lifecycle, replenisher_id)`, `machines(lat,lng)`, `sales(replenisher_id, sold_at)`, `sales(machine_id, sold_at)`, `stock_entries(machine_id, recorded_at)`, `audit_logs(user_id, created_at)`, `audit_logs(action, created_at)`.
+Important indexes: `machines(lifecycle, distributor_id)`, `machines(lat,lng)`, `sales(distributor_id, sold_at)`, `sales(machine_id, sold_at)`, `stock_entries(machine_id, recorded_at)`, `audit_logs(user_id, created_at)`, `audit_logs(action, created_at)`.
 
 **Enums** (in `app/Enums`): `Role`, `MachineLifecycle`, `OperationalStatus`, `ApplicationStatus`, `AllocationStatus`, `PaymentStatus`, `FaultStatus`, `FaultType`, `FaultCategory`, `Severity`, `TaskStatus`, `NoticeStatus`, `SaleSource`, `StockSource`. Each has a `label()` and a Tailwind `color()` so badges are consistent.
 
@@ -217,21 +217,21 @@ Important indexes: `machines(lifecycle, replenisher_id)`, `machines(lat,lng)`, `
 ## 7. Auth, roles and tenancy
 
 ### Sign-in / sign-up pages
-- `/login` has **three tabs**: **User**, **Replenisher**, **Operator**. They all post to the same endpoint with a `login` field (email **or** `user_code`); the tab only changes the labels/help text and where "Register" leads. The *Operator* tab has **no register link** ("ask your company").
-- `/register` (user) is built by the skeleton. `/register/replenisher` (the detailed company form) is **M1-4**; the route and a stub exist.
+- `/login` has **three tabs**: **User**, **Distributor**, **Operator**. They all post to the same endpoint with a `login` field (email **or** `user_code`); the tab only changes the labels/help text and where "Register" leads. The *Operator* tab has **no register link** ("ask your company").
+- `/register` (user) is built by the skeleton. `/register/distributor` (the detailed company form) is **M1-4**; the route and a stub exist.
 - Operators first reach the app via the emailed signed link `/operator/setup/{token}` (M1-4 builds it; skeleton reserves the route).
-- After login, redirect by role: admin â†’ `/admin`, replenisher â†’ `/company`, operator â†’ `/operator`, user â†’ `/account`.
-- A `replenisher` whose company is `pending` can log in but is limited to a "waiting for approval" page (`EnsureApproved` middleware).
+- After login, redirect by role: admin â†’ `/admin`, distributor â†’ `/company`, operator â†’ `/operator`, user â†’ `/account`.
+- A `distributor` whose company is `pending` can log in but is limited to a "waiting for approval" page (`EnsureApproved` middleware).
 
 ### Authorization
-- `Role` enum on `users.role`. Middleware alias `role:admin,replenisher`.
+- `Role` enum on `users.role`. Middleware alias `role:admin,distributor`.
 - Helper `auth()->user()->isAdmin()` etc.
-- **Policies for every model** with tenant rules baked in (`MachinePolicy::view` â†’ admin, or machine.replenisher_id === user's company, or operator assignedâ€¦). Controllers must use `$this->authorize()` / `Gate`; the skeleton's stubs already do.
+- **Policies for every model** with tenant rules baked in (`MachinePolicy::view` â†’ admin, or machine.distributor_id === user's company, or operator assignedâ€¦). Controllers must use `$this->authorize()` / `Gate`; the skeleton's stubs already do.
 
 ### Tenancy
-- Trait `App\Support\BelongsToReplenisher` adds a **global scope** limiting queries to the logged-in user's company (admin = no scope; operator = their company). It auto-fills `replenisher_id` on create.
-- `Machine` is special: scope = `replenisher_id = my company` for company users; admin sees all; the finder and simulator use explicit `Machine::public()` scopes that select only public columns.
-- Tests in the skeleton prove a replenisher can't read another's machine/product/sale (these become the template for every member's tenancy test).
+- Trait `App\Support\BelongsToDistributor` adds a **global scope** limiting queries to the logged-in user's company (admin = no scope; operator = their company). It auto-fills `distributor_id` on create.
+- `Machine` is special: scope = `distributor_id = my company` for company users; admin sees all; the finder and simulator use explicit `Machine::public()` scopes that select only public columns.
+- Tests in the skeleton prove a distributor can't read another's machine/product/sale (these become the template for every member's tenancy test).
 
 ---
 
@@ -243,8 +243,8 @@ Naming convention: `{area}.{feature}.{action}` (e.g. `company.machines.index`). 
 | Area | Prefix | Middleware | Pages |
 |---|---|---|---|
 | Public | `/` | none | `/` finder (M3-1), `/machines/{code}` detail (M3-1), `/report/{code}` fault form (M1-3), `/login`, `/register` |
-| User | `/account` | auth, role:user,replenisher | dashboard+map (S), `/account/applications` (M2-1), `/account/applications/create?machine=` (M2-1), `/account/faults` (M1-3) |
-| Company | `/company` | auth, role:replenisher, approved | `dashboard` (S-2 map + M2-2 widgets) Â· `machines` (M1-1) Â· `machines/{m}/stock` (M1-2) Â· `machines/{m}/slots` (M4-1) Â· `products` (M4-1) Â· `operators` (M1-4) Â· `profile` (M1-4) Â· `faults` (M1-3) Â· `restock` notices/tasks (M3-2) Â· `sales` + `sales/import` (M3-3) Â· `analytics` (M3-4) Â· `replenishments` (M4-2) Â· `renewals` (M2-4) Â· `payments` receipts (M2-1) Â· `audit` (M4-3) Â· `settings` + `exports` (M4-4) Â· `notifications` (M2-3) |
+| User | `/account` | auth, role:user,distributor | dashboard+map (S), `/account/applications` (M2-1), `/account/applications/create?machine=` (M2-1), `/account/faults` (M1-3) |
+| Company | `/company` | auth, role:distributor, approved | `dashboard` (S-2 map + M2-2 widgets) Â· `machines` (M1-1) Â· `machines/{m}/stock` (M1-2) Â· `machines/{m}/slots` (M4-1) Â· `products` (M4-1) Â· `operators` (M1-4) Â· `profile` (M1-4) Â· `faults` (M1-3) Â· `restock` notices/tasks (M3-2) Â· `sales` + `sales/import` (M3-3) Â· `analytics` (M3-4) Â· `replenishments` (M4-2) Â· `renewals` (M2-4) Â· `payments` receipts (M2-1) Â· `audit` (M4-3) Â· `settings` + `exports` (M4-4) Â· `notifications` (M2-3) |
 | Operator | `/operator` | auth, role:operator | `dashboard` (S, live) Â· `tasks` + `tasks/{t}` (M3-2 mobile page) Â· `faults` (M1-3) Â· `stock` (M1-2) Â· `history` (M4-2) Â· `notifications` (M2-3) |
 | Admin | `/admin` | auth, role:admin | `dashboard` (S-2 map + M2-2) Â· `machines` + `machines/create` (M1-1) Â· `companies` (M1-4) Â· `approvals` (M2-1) Â· `allocations` (M1-1/M2-4) Â· `faults` (M1-3) Â· `status` (M2-2) Â· `sales`, `analytics` (M3) Â· `catalog` (M4-1) Â· `audit` (M4-3) Â· `settings` + `exports` (M4-4) Â· `payments` (M2-1) |
 | Payment callbacks | `/pay` | none (signed/verified) | `/pay/success`, `/pay/fail`, `/pay/cancel`, `/pay/ipn` (M2-1) |
@@ -294,7 +294,7 @@ All live in `app/Services/`, are bound in the container, and each has a **thin w
 | `PaymentGateway` (interface) | `initiate(Payment $p): RedirectUrl` Â· `validate(array $callback): PaymentResult` | **M2** | M2-1, M2-4 | **Fake** (auto-success) |
 | `ReceiptService` | `issue(Payment $p): string` (receipt_no `RCT-YYYYMMDD-####`) | **M2** | payment success | Full |
 | `OperatorIdGenerator` | `generate(string $fullName): string` â†’ `firstname` + 4 digits, unique | **M1** | M1-4 | Full (tiny) |
-| `SettingsService` | `get(string $key, ?int $replenisherId)` with fallback company â†’ platform â†’ config default | **M4** | M2-2 (threshold, offline N), M2-4 | Full read-only |
+| `SettingsService` | `get(string $key, ?int $distributorId)` with fallback company â†’ platform â†’ config default | **M4** | M2-2 (threshold, offline N), M2-4 | Full read-only |
 
 Call-order rule when something changes stock: **StockService â†’ MachineStatusService â†’ events**. Nobody updates `machine_slots.current_qty` or `machines.operational_status` directly.
 
@@ -321,11 +321,11 @@ Call-order rule when something changes stock: **StockService â†’ MachineSta
 | Event | Channel | Payload | Fired by | Consumed by |
 |---|---|---|---|---|
 | `MachineUpdated` | public `machines` | machine_id, code, lifecycle, operational_status | `MachineStatusService` | all map pins, finder (M3-1), dashboard (M2-2) |
-| `StockChanged` | private `replenisher.{id}` | machine_id, slot_code, qty, status | `StockService` | company dashboard, stock page |
-| `SaleRecorded` | private `replenisher.{id}` and `admin` | sale_id, machine, product, qty, total, at | purchase, sales entry | sales ticker, analytics |
-| `RestockNoticeCreated` | private `operator.{id}` (assigned op or all company ops) + `replenisher.{id}` | notice, machine, reason | M3-2 / auto | operator page |
-| `TaskUpdated` | private `replenisher.{id}`, `operator.{id}` | task_id, status | M3-2 | both |
-| `FaultUpdated` | private `replenisher.{id}`, `operator.{id}`, `admin` | fault_id, status | M1-3 | fault lists |
+| `StockChanged` | private `distributor.{id}` | machine_id, slot_code, qty, status | `StockService` | company dashboard, stock page |
+| `SaleRecorded` | private `distributor.{id}` and `admin` | sale_id, machine, product, qty, total, at | purchase, sales entry | sales ticker, analytics |
+| `RestockNoticeCreated` | private `operator.{id}` (assigned op or all company ops) + `distributor.{id}` | notice, machine, reason | M3-2 / auto | operator page |
+| `TaskUpdated` | private `distributor.{id}`, `operator.{id}` | task_id, status | M3-2 | both |
+| `FaultUpdated` | private `distributor.{id}`, `operator.{id}`, `admin` | fault_id, status | M1-3 | fault lists |
 | `ApplicationUpdated` | private `App.Models.User.{id}` | application_id, status | M2-1 | My applications |
 | Notification broadcast | private `App.Models.User.{id}` | Laravel's default | `NotificationService` | bell |
 
@@ -397,9 +397,9 @@ Dev-only logins (documented in README; password for all: `password`):
 | Role | Login |
 |---|---|
 | Admin | `admin@vendigo.test` |
-| Replenisher PRAN | `pran@vendigo.test` (approved) |
-| Replenisher Akij | `akij@vendigo.test` (approved) |
-| Replenisher pending | `newco@vendigo.test` (waiting for approval) |
+| Distributor PRAN | `pran@vendigo.test` (approved) |
+| Distributor Akij | `akij@vendigo.test` (approved) |
+| Distributor pending | `newco@vendigo.test` (waiting for approval) |
 | Operators | `rahim1234`, `karim5678` (PRAN) Â· `nila4321` (Akij) |
 | Users | `user1@vendigo.test`, `user2@vendigo.test` (user2 has a `more_info_requested` application) |
 
@@ -429,7 +429,7 @@ Each step ends with a commit to `main`. Rough effort: **3â€“5 working days*
 | S0 âœ… | Repo, Laravel 12, Breeze Blade, Tailwind 3, Pint, Pest (tests run on a separate `vendigo_test` MySQL DB), GitHub Actions, README, CODEOWNERS | 25 tests pass, Pint clean, assets build (CI to be confirmed on first push) |
 | S1 âœ… | 21 enums, **all migrations** (10 files, 29 tables incl. Laravel's), 20 models (relations, casts), 17 factories + role states, `SchemaTest` (32 tests) | `migrate:fresh --seed` runs; factories build the whole graph; 57 tests pass |
 | S2 | Auth customisation: `role`, 3-tab login (email or user ID), user register, role redirect, `EnsureRole`, `EnsureApproved`, profile edit | Log in as each seeded role â†’ lands on the right area; wrong area â†’ 403 |
-| S3 ✅ | `App\Support\BelongsToReplenisher` + `TenantScope` on 11 models (Machine, Product, Sale, SalesImportBatch, MachineAllocation, Payment, Fault, RestockNotice, RestockTask, Replenishment, Export); policies in `app/Policies` (Machine, Product, Sale, Fault, RestockTask, Replenisher, Payment, shared `TenantPolicy`) | Done: `tests/Feature/Tenancy/TenancyTest.php` is the template for every member's tenancy test. Escape hatches: `withoutTenancy()`, `forCompany($id)`; `Machine::available()` / `visibleOnMap()` are public. Set `replenisher_id` explicitly on Machine/Fault/Payment |
+| S3 ✅ | `App\Support\BelongsToDistributor` + `TenantScope` on 11 models (Machine, Product, Sale, SalesImportBatch, MachineAllocation, Payment, Fault, RestockNotice, RestockTask, Replenishment, Export); policies in `app/Policies` (Machine, Product, Sale, Fault, RestockTask, Distributor, Payment, shared `TenantPolicy`) | Done: `tests/Feature/Tenancy/TenancyTest.php` is the template for every member's tenancy test. Escape hatches: `withoutTenancy()`, `forCompany($id)`; `Machine::available()` / `visibleOnMap()` are public. Set `distributor_id` explicitly on Machine/Fault/Payment |
 | S4 âœ… | Layout, sidebar from `config/navigation.php`, UI kit (`components/ui/*`), stub banner, restyled auth + profile, `/design` living style guide (local only) | Done: design tokens in `tailwind.config.js`; sidebar/topbar/bottom-bar; 22 components. "Every nav item opens a stub" completes with S5 |
 | S5 ✅ | 49 stub pages for all 16 features: `routes/modules/<feature>.php` (loaded by `web.php`, uses `App\Support\Areas`), `app/Modules/<Feature>/Http/Controllers/*`, `resources/views/modules/<feature>/*` with a "Not built yet" banner; public pages use `<x-public-layout>`; `/pay/*` is CSRF-exempt | Done: `tests/Feature/Skeleton/StubPagesTest.php` (every page opens for its role, guests redirected, wrong role 403, sidebar links all real). Owners replace the stub bodies and keep these tests green |
 | S6 ✅ | Services in `app/Services` (Stock, MachineStatus, Notification, AuditLogger, RestockSuggester, ReplenishmentRecorder, Receipt, OperatorIdGenerator, Settings); adapters in `app/Integrations` (PaymentGateway, DirectionsProvider, SheetsExporter: Fake + unfinished Real each, chosen by `config/vendigo.php` / `.env`); fake payment page `/pay/fake/{tran}`; `MachineUpdated` event; `integrations` log channel | Done: `tests/Feature/Services/ServicesTest.php` (28 tests). Rules: only StockService writes `current_qty`, only MachineStatusService writes `operational_status`; keep signatures; `refresh()` returns null for non-active machines |
@@ -451,11 +451,11 @@ Each step ends with a commit to `main`. Rough effort: **3â€“5 working days*
 
 ## 19. What the skeleton deliberately does NOT contain
 
-Real feature logic for anything in `app/Modules/*` (only stubs), real Google/SSLCommerz/SendGrid/Sheets drivers, replenisher registration form, operator invites, approvals, task generation, CSV import, analytics queries, audit viewer, settings screens, exports, QR printing, fault workflow. Those are the members' features (see PLAN.md).
+Real feature logic for anything in `app/Modules/*` (only stubs), real Google/SSLCommerz/SendGrid/Sheets drivers, distributor registration form, operator invites, approvals, task generation, CSV import, analytics queries, audit viewer, settings screens, exports, QR printing, fault workflow. Those are the members' features (see PLAN.md).
 
 
 ## Real-time refresh (added after S7)
 
-Every signed-in page is live. `resources/js/live.js` reads `<meta name="vendigo-channels">` (the user's own channel, `admin` or `replenisher.{id}` / `operator.{id}`, and the public `machines` channel), listens for `MachineUpdated`, `StockChanged`, `SaleRecorded`, `FaultUpdated`, `TaskUpdated`, `RestockNoticeCreated`, `ApplicationUpdated` and notifications, then re-fetches the page and swaps every `[data-live]` region (the layout's `<main>` by default) and the bell counter. The map card carries `data-no-live` because it updates itself; a region is never swapped while the user is typing inside it. The "Live" pill in the top bar shows the socket is connected.
+Every signed-in page is live. `resources/js/live.js` reads `<meta name="vendigo-channels">` (the user's own channel, `admin` or `distributor.{id}` / `operator.{id}`, and the public `machines` channel), listens for `MachineUpdated`, `StockChanged`, `SaleRecorded`, `FaultUpdated`, `TaskUpdated`, `RestockNoticeCreated`, `ApplicationUpdated` and notifications, then re-fetches the page and swaps every `[data-live]` region (the layout's `<main>` by default) and the bell counter. The map card carries `data-no-live` because it updates itself; a region is never swapped while the user is typing inside it. The "Live" pill in the top bar shows the socket is connected.
 
 For a feature to appear live you only have to dispatch its event after the change (the events already exist in `app/Events`). Pages need no extra code.

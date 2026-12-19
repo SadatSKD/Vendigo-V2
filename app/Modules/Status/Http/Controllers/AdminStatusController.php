@@ -18,7 +18,7 @@ class AdminStatusController extends Controller
 
         $counts = Machine::where('lifecycle', 'active')->selectRaw('operational_status s, count(*) c')->groupBy('operational_status')->pluck('c', 's');
 
-        $machines = Machine::with('replenisher:id,company_name,brand')
+        $machines = Machine::with('distributor:id,company_name,brand')
             ->withSum('slots as stock_qty', 'current_qty')->withSum('slots as stock_capacity', 'capacity')
             ->where('lifecycle', 'active')
             ->when($status, fn ($q, $s) => $q->where('operational_status', $s))

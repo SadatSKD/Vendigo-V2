@@ -25,7 +25,7 @@
                     <td data-label="When" class="text-sm text-muted">{{ $s->sold_at->format('d M, H:i') }}</td>
                     <td data-label="Machine"><b>{{ $s->machine?->name }}</b><p class="text-xs text-subtle">{{ $s->machine?->code }}</p></td>
                     <td data-label="Product">{{ $s->product?->name ?? '—' }}</td>
-                    <td data-label="Company">{{ $s->replenisher?->brand ?: $s->replenisher?->company_name ?: '—' }}</td>
+                    <td data-label="Company">{{ $s->distributor?->brand ?: $s->distributor?->company_name ?: '—' }}</td>
                     <td data-label="Qty" class="text-right">{{ $s->quantity }}</td>
                     <td data-label="Total" class="text-right font-bold">৳{{ number_format($s->total) }}</td>
                     <td data-label="Source" class="text-sm text-muted">{{ $s->source instanceof \BackedEnum ? $s->source->label() : $s->source }}</td>

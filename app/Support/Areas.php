@@ -23,7 +23,7 @@ class Areas
     /** Approved companies only; a pending company is held on /company/pending. */
     public static function company(Closure $routes): void
     {
-        Route::middleware(['auth', 'role:replenisher', 'approved'])->prefix('company')->name('company.')->group($routes);
+        Route::middleware(['auth', 'role:distributor', 'approved'])->prefix('company')->name('company.')->group($routes);
     }
 
     public static function operator(Closure $routes): void

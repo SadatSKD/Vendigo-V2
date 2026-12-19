@@ -44,7 +44,7 @@ class OfflineDetector
         $recovered = collect();
 
         $machines = Machine::withoutTenancy()
-            ->with('replenisher:id,company_name,owner_user_id')
+            ->with('distributor:id,company_name,owner_user_id')
             ->where('lifecycle', MachineLifecycle::Active->value)
             ->whereNotNull('last_reported_at') // never reported = just activated, not offline yet
             ->get();
@@ -77,13 +77,13 @@ class OfflineDetector
     /** The company owner is already told by MachineStatusService; operators are told here. */
     private function notifyOperators(Machine $machine, int $hours): void
     {
-        if (! $machine->replenisher_id) {
+        if (! $machine->distributor_id) {
             return;
         }
 
         $operators = $machine->assigned_operator_id
             ? User::whereKey($machine->assigned_operator_id)->where('status', UserStatus::Active->value)->get()
-            : User::where('replenisher_id', $machine->replenisher_id)->where('role', Role::Operator->value)->where('status', UserStatus::Active->value)->get();
+            : User::where('distributor_id', $machine->distributor_id)->where('role', Role::Operator->value)->where('status', UserStatus::Active->value)->get();
 
         $this->notifications->send($operators, 'machine.offline', [
             'title' => "{$machine->code} went offline",

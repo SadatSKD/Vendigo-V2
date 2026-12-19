@@ -42,13 +42,13 @@ class SalesImporter
         $price = trim((string) ($row['unit_price'] ?? ''));
         $when = trim((string) ($row['sold_at'] ?? ''));
 
-        $machine = $code === '' ? null : Machine::withoutTenancy()->where('code', $code)->whereNotNull('replenisher_id')
-            ->when($companyId, fn ($q) => $q->where('replenisher_id', $companyId))->first();
+        $machine = $code === '' ? null : Machine::withoutTenancy()->where('code', $code)->whereNotNull('distributor_id')
+            ->when($companyId, fn ($q) => $q->where('distributor_id', $companyId))->first();
         if (! $machine) {
             return [null, $code === '' ? 'machine_code is empty' : "Unknown machine \"{$code}\" (or not one of your machines)"];
         }
 
-        $product = $name === '' ? null : Product::withoutTenancy()->where('replenisher_id', $machine->replenisher_id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
+        $product = $name === '' ? null : Product::withoutTenancy()->where('distributor_id', $machine->distributor_id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])->first();
         if (! $product) {
             return [null, $name === '' ? 'product is empty' : "Unknown product \"{$name}\""];
         }
@@ -78,7 +78,7 @@ class SalesImporter
         $slotId = $machine->slots()->where('product_id', $product->id)->value('id');
 
         return [[
-            'machine_id' => $machine->id, 'machine_slot_id' => $slotId, 'product_id' => $product->id, 'replenisher_id' => $machine->replenisher_id,
+            'machine_id' => $machine->id, 'machine_slot_id' => $slotId, 'product_id' => $product->id, 'distributor_id' => $machine->distributor_id,
             'quantity' => (int) $qty, 'unit_price' => round((float) $price, 2), 'total' => round((float) $price * (int) $qty, 2), 'sold_at' => $at,
         ], null];
     }
@@ -117,11 +117,11 @@ class SalesImporter
         $handle && fclose($handle);
 
         $save = ! ($allOrNothing && $errors !== []);
-        $owner = $companyId ?? ($valid[0]['replenisher_id'] ?? null);
+        $owner = $companyId ?? ($valid[0]['distributor_id'] ?? null);
 
         return DB::transaction(function () use ($valid, $errors, $total, $save, $filename, $user, $owner) {
             $batch = SalesImportBatch::withoutTenancy()->create([
-                'replenisher_id' => $owner ?? $user->companyId() ?? Machine::withoutTenancy()->whereNotNull('replenisher_id')->value('replenisher_id'),
+                'distributor_id' => $owner ?? $user->companyId() ?? Machine::withoutTenancy()->whereNotNull('distributor_id')->value('distributor_id'),
                 'uploaded_by' => $user->id, 'filename' => $filename,
                 'rows_total' => $total, 'rows_ok' => $save ? count($valid) : 0, 'rows_failed' => count($errors) + ($save ? 0 : count($valid)),
                 'errors' => $save ? $errors : array_merge($errors, [['row' => 0, 'message' => 'All-or-nothing was on: no rows were imported']]),

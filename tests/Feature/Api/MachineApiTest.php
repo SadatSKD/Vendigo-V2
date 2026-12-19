@@ -6,15 +6,15 @@ use App\Events\StockChanged;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\Sale;
 use Illuminate\Support\Facades\Event;
 
 function apiMachine(int $qty = 5, ?string $state = 'active'): array
 {
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $machine = Machine::factory()->{$state}($company)->create(['code' => 'VND-8001']);
-    $product = Product::factory()->create(['replenisher_id' => $company->id, 'unit_price' => 25]);
+    $product = Product::factory()->create(['distributor_id' => $company->id, 'unit_price' => 25]);
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'A1', 'product_id' => $product->id, 'capacity' => 10, 'current_qty' => $qty]);
 
     return [$machine, $slot, $product];

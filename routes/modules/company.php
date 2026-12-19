@@ -25,5 +25,5 @@ Areas::company(function () {
 });
 
 // Public routes (no login)
-Route::get('/register/replenisher', [CompanyRegistrationController::class, 'create'])->name('register.replenisher');
+Route::get('/register/distributor', [CompanyRegistrationController::class, 'create'])->name('register.distributor');
 Route::get('/operator/setup/{token}', [OperatorSetupController::class, 'show'])->name('operator.setup');

@@ -16,7 +16,7 @@ class SaleFactory extends Factory
             'machine_slot_id' => MachineSlot::factory(),
             'machine_id' => fn (array $a) => MachineSlot::find($a['machine_slot_id'])->machine_id,
             'product_id' => fn (array $a) => MachineSlot::find($a['machine_slot_id'])->product_id,
-            'replenisher_id' => fn (array $a) => MachineSlot::with('machine')->find($a['machine_slot_id'])->machine->replenisher_id,
+            'distributor_id' => fn (array $a) => MachineSlot::with('machine')->find($a['machine_slot_id'])->machine->distributor_id,
             'quantity' => 1,
             'unit_price' => fn (array $a) => MachineSlot::with('product')->find($a['machine_slot_id'])->product?->unit_price ?? 30,
             'total' => fn (array $a) => $a['quantity'] * $a['unit_price'],

@@ -15,7 +15,7 @@ class AdminAllocationController extends Controller
     {
         $status = $request->validate(['status' => ['nullable', 'in:'.implode(',', array_column(AllocationStatus::cases(), 'value'))]])['status'] ?? null;
 
-        $allocations = MachineAllocation::withoutTenancy()->with(['machine:id,code,name', 'replenisher:id,company_name,brand'])
+        $allocations = MachineAllocation::withoutTenancy()->with(['machine:id,code,name', 'distributor:id,company_name,brand'])
             ->when($status, fn ($q, $s) => $q->where('status', $s))->orderBy('valid_until')->get();
 
         return view('modules.authority.admin-allocations-index', ['allocations' => $allocations, 'statusOptions' => AllocationStatus::options()]);

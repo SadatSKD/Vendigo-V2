@@ -50,7 +50,7 @@
                 </div>
                 <dl class="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2">
                     <div><dt class="vnd-eyebrow">Machine</dt><dd class="mt-1 font-semibold">{{ $fault->machine->code }} · {{ $fault->machine->name }}</dd><dd class="text-xs text-muted">{{ $fault->machine->address }}</dd></div>
-                    <div><dt class="vnd-eyebrow">Company</dt><dd class="mt-1">{{ $fault->replenisher?->company_name ?? 'Vendigo pool' }}</dd></div>
+                    <div><dt class="vnd-eyebrow">Company</dt><dd class="mt-1">{{ $fault->distributor?->company_name ?? 'Vendigo pool' }}</dd></div>
                     <div><dt class="vnd-eyebrow">Reported by</dt><dd class="mt-1">{{ $fault->reporter?->name ?? $fault->reporter_name ?? 'A guest' }}</dd>
                         @if ($fault->reporter_contact && ! auth()->user()->isOperator())<dd class="text-xs text-muted">{{ $fault->reporter_contact }}</dd>@endif</div>
                     <div><dt class="vnd-eyebrow">Reported</dt><dd class="mt-1">{{ $fault->created_at->format('d M Y, H:i') }}</dd><dd class="text-xs text-muted">{{ $fault->created_at->diffForHumans() }}</dd></div>

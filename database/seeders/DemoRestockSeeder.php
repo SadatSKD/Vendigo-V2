@@ -33,24 +33,24 @@ class DemoRestockSeeder extends Seeder
             $notices = [];
             foreach ($data['notices'] as $row) {
                 $m = $machines[$row['machine']] ?? null;
-                if (! $m?->replenisher_id) {
+                if (! $m?->distributor_id) {
                     continue;
                 }
                 $notices[$m->code] = RestockNotice::withoutTenancy()->create([
-                    'machine_id' => $m->id, 'replenisher_id' => $m->replenisher_id, 'reason' => $row['reason'],
+                    'machine_id' => $m->id, 'distributor_id' => $m->distributor_id, 'reason' => $row['reason'],
                     'status' => $row['status'], 'created_at' => now()->subHours($row['hours_ago']), 'updated_at' => now()->subHours($row['hours_ago']),
                 ]);
             }
 
             foreach ($data['tasks'] as $row) {
                 $m = $machines[$row['machine']] ?? null;
-                if (! $m?->replenisher_id) {
+                if (! $m?->distributor_id) {
                     continue;
                 }
                 $done = $row['status'] === 'completed';
                 $when = now()->addDays($row['scheduled_in_days']);
                 $task = RestockTask::withoutTenancy()->create([
-                    'machine_id' => $m->id, 'replenisher_id' => $m->replenisher_id, 'operator_id' => $operators[$row['operator']] ?? null,
+                    'machine_id' => $m->id, 'distributor_id' => $m->distributor_id, 'operator_id' => $operators[$row['operator']] ?? null,
                     'notice_id' => $row['source'] === 'notice' ? ($notices[$m->code]->id ?? null) : null,
                     'source' => $row['source'], 'status' => $row['status'], 'scheduled_for' => $when->toDateString(),
                     'started_at' => in_array($row['status'], ['in_progress', 'completed']) ? $when->copy()->setTime(9, 30) : null,
@@ -70,12 +70,12 @@ class DemoRestockSeeder extends Seeder
 
             foreach ($data['replenishments'] as $row) {
                 $m = $machines[$row['machine']] ?? null;
-                if (! $m?->replenisher_id) {
+                if (! $m?->distributor_id) {
                     continue;
                 }
                 $at = now()->subDays($row['days_ago'])->setTime(10, 15);
                 $rep = Replenishment::withoutTenancy()->create([
-                    'machine_id' => $m->id, 'replenisher_id' => $m->replenisher_id, 'operator_id' => $operators[$row['operator']] ?? null, 'performed_at' => $at,
+                    'machine_id' => $m->id, 'distributor_id' => $m->distributor_id, 'operator_id' => $operators[$row['operator']] ?? null, 'performed_at' => $at,
                 ]);
                 foreach ($m->slots->take($row['slots']) as $i => $slot) {
                     $before = ($i * 2) % 4;

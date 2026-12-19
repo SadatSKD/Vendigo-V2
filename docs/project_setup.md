@@ -133,7 +133,7 @@ Click **Test Connection**, then **OK**, and open the connection.
 
 ### Looking around
 
-Double-click `vendigo` in the **Schemas** panel (left) → **Tables** → right-click a table → **Select Rows – Limit 1000**. You will see the Laravel tables (`sessions`, `cache`, `jobs`, `migrations`, …) and all the Vendigo tables (`users`, `replenishers`, `machines`, `machine_slots`, `products`, `sales`, `faults`, `audit_logs`, …). They are empty except `users` until the demo seeder arrives in skeleton step S10.
+Double-click `vendigo` in the **Schemas** panel (left) → **Tables** → right-click a table → **Select Rows – Limit 1000**. You will see the Laravel tables (`sessions`, `cache`, `jobs`, `migrations`, …) and all the Vendigo tables (`users`, `distributors`, `machines`, `machine_slots`, `products`, `sales`, `faults`, `audit_logs`, …). They are empty except `users` until the demo seeder arrives in skeleton step S10.
 
 Quick check that the admin exists:
 

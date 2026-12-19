@@ -19,8 +19,8 @@ test('every operator page shows demo data for a seeded operator', function (stri
 ]);
 
 test('operator pages open for an operator with nothing assigned', function (string $route) {
-    $owner = User::factory()->replenisher()->create();
-    $op = User::factory()->operator($owner->ownedReplenisher)->create();
+    $owner = User::factory()->distributor()->create();
+    $op = User::factory()->operator($owner->ownedDistributor)->create();
 
     $this->actingAs($op)->get(route($route))->assertOk();
 })->with(['operator.dashboard', 'operator.tasks.index', 'operator.faults.index', 'operator.stock.index', 'operator.history.index']);

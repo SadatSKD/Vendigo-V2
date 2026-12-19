@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\MachineFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,17 +15,17 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A vending machine. Vendigo owns it; replenisher_id is the company currently allowed to operate it.
+ * A vending machine. Vendigo owns it; distributor_id is the company currently allowed to operate it.
  *
  * Never write `operational_status` directly: call MachineStatusService::refresh().
  */
 class Machine extends Model
 {
     /** @use HasFactory<MachineFactory> */
-    use BelongsToReplenisher, HasFactory, SoftDeletes;
+    use BelongsToDistributor, HasFactory, SoftDeletes;
 
     /** Company is set explicitly (from the machine / payer), never from whoever is logged in. */
-    public static function autoFillsReplenisher(): bool
+    public static function autoFillsDistributor(): bool
     {
         return false;
     }
@@ -80,9 +80,9 @@ class Machine extends Model
 
     // ---- Relations ----------------------------------------------------
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function assignedOperator(): BelongsTo

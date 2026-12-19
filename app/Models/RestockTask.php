@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\TaskSource;
 use App\Enums\TaskStatus;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\RestockTaskFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class RestockTask extends Model
 {
     /** @use HasFactory<RestockTaskFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     protected $guarded = ['id'];
 
@@ -37,9 +37,9 @@ class RestockTask extends Model
         return $this->belongsTo(Machine::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function operator(): BelongsTo

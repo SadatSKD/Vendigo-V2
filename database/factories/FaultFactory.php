@@ -20,7 +20,7 @@ class FaultFactory extends Factory
 
         return [
             'machine_id' => Machine::factory()->active(),
-            'replenisher_id' => fn (array $a) => Machine::find($a['machine_id'])->replenisher_id,
+            'distributor_id' => fn (array $a) => Machine::find($a['machine_id'])->distributor_id,
             'reported_by' => null,
             'reporter_name' => fake()->name(),
             'reporter_contact' => '01'.fake()->numerify('#########'),

@@ -33,7 +33,7 @@ class TaskGenerator
     {
         return DB::transaction(function () use ($machine, $automatic) {
             $machine = Machine::query()->whereKey($machine->id)->lockForUpdate()->firstOrFail();
-            if (! $machine->isSelling() || ! $machine->replenisher?->isApproved()) {
+            if (! $machine->isSelling() || ! $machine->distributor?->isApproved()) {
                 return null;
             }
             $busy = $machine->restockTasks()->whereIn('status', [TaskStatus::Pending->value, TaskStatus::InProgress->value])
@@ -48,10 +48,10 @@ class TaskGenerator
             $notice = $machine->restockNotices()->whereIn('status', [NoticeStatus::Open->value, NoticeStatus::Acknowledged->value])
                 ->whereDoesntHave('tasks', fn ($q) => $q->whereIn('status', [TaskStatus::Pending->value, TaskStatus::InProgress->value]))->first();
             if (! $notice) {
-                $notice = RestockNotice::create(['machine_id' => $machine->id, 'replenisher_id' => $machine->replenisher_id,
+                $notice = RestockNotice::create(['machine_id' => $machine->id, 'distributor_id' => $machine->distributor_id,
                     'created_by' => $automatic ? null : auth()->id(), 'reason' => $automatic ? 'Automatic low-stock detection' : 'Manual restock request']);
             }
-            $task = RestockTask::create(['machine_id' => $machine->id, 'replenisher_id' => $machine->replenisher_id,
+            $task = RestockTask::create(['machine_id' => $machine->id, 'distributor_id' => $machine->distributor_id,
                 'notice_id' => $notice->id, 'source' => $automatic ? TaskSource::Auto : TaskSource::Manual,
                 'status' => TaskStatus::Pending, 'scheduled_for' => today()]);
             foreach ($rows as $row) {
@@ -68,7 +68,7 @@ class TaskGenerator
     public function scan(): int
     {
         $count = 0;
-        Machine::active()->whereNotNull('replenisher_id')->chunkById(100, function ($machines) use (&$count) {
+        Machine::active()->whereNotNull('distributor_id')->chunkById(100, function ($machines) use (&$count) {
             foreach ($machines as $machine) {
                 if ($this->generate($machine)) {
                     $count++;

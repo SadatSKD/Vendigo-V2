@@ -6,19 +6,19 @@ use App\Events\TaskUpdated;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\RestockTask;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 
 function noticeSetup(bool $withOperator = true): array
 {
-    $company = Replenisher::factory()->create();
-    $owner = User::factory()->replenisher()->create(['replenisher_id' => $company->id]);
+    $company = Distributor::factory()->create();
+    $owner = User::factory()->distributor()->create(['distributor_id' => $company->id]);
     $company->update(['owner_user_id' => $owner->id]);
-    $operator = User::factory()->operator()->create(['replenisher_id' => $company->id]);
+    $operator = User::factory()->operator()->create(['distributor_id' => $company->id]);
     $machine = Machine::factory()->active($company)->create(['assigned_operator_id' => $withOperator ? $operator->id : null]);
-    $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'product_id' => Product::factory()->create(['replenisher_id' => $company->id])->id, 'capacity' => 10, 'current_qty' => 1]);
+    $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'product_id' => Product::factory()->create(['distributor_id' => $company->id])->id, 'capacity' => 10, 'current_qty' => 1]);
 
     return [$owner, $operator, $machine, $slot];
 }
@@ -46,7 +46,7 @@ test('with no operator assigned the task waits and the owner is told', function 
 
 test('another company cannot press the notice button on this machine', function () {
     [, , $machine] = noticeSetup();
-    $other = User::factory()->replenisher()->create(['replenisher_id' => Replenisher::factory()->create()->id]);
+    $other = User::factory()->distributor()->create(['distributor_id' => Distributor::factory()->create()->id]);
 
     $this->actingAs($other)->post(route('company.restock.notice', $machine))->assertNotFound();
 });
@@ -72,7 +72,7 @@ test('an operator cannot open or collect another operator\'s task', function () 
     [$owner, , $machine] = noticeSetup();
     $this->actingAs($owner)->post(route('company.restock.notice', $machine));
     $task = RestockTask::firstOrFail();
-    $stranger = User::factory()->operator()->create(['replenisher_id' => $machine->replenisher_id]);
+    $stranger = User::factory()->operator()->create(['distributor_id' => $machine->distributor_id]);
     auth()->forgetGuards();
 
     $this->actingAs($stranger)->get(route('operator.tasks.show', $task))->assertForbidden();

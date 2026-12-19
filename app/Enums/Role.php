@@ -5,7 +5,7 @@ namespace App\Enums;
 enum Role: string
 {
     case Admin = 'admin';
-    case Replenisher = 'replenisher';
+    case Distributor = 'distributor';
     case Operator = 'operator';
     case User = 'user';
 
@@ -14,7 +14,7 @@ enum Role: string
     {
         return match ($this) {
             self::Admin => 'Admin',
-            self::Replenisher => 'Replenisher',
+            self::Distributor => 'Distributor',
             self::Operator => 'Operator',
             self::User => 'User',
         };
@@ -25,7 +25,7 @@ enum Role: string
     {
         return match ($this) {
             self::Admin => 'purple',
-            self::Replenisher => 'blue',
+            self::Distributor => 'blue',
             self::Operator => 'indigo',
             self::User => 'gray',
         };

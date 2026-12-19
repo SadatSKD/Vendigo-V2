@@ -4,12 +4,12 @@ namespace Database\Seeders;
 
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 use App\Services\MachineStatusService;
 use Illuminate\Database\Seeder;
@@ -52,7 +52,7 @@ class DemoMachinesSeeder extends Seeder
                 'contact_phone' => '0170000'.substr($row['code'], -4),
                 'lifecycle' => $lifecycle,
                 'operational_status' => $lifecycle === MachineLifecycle::Active ? $status : null,
-                'replenisher_id' => $row['company'] ? $companies[$row['company']]->id : null,
+                'distributor_id' => $row['company'] ? $companies[$row['company']]->id : null,
                 'last_reported_at' => $lifecycle === MachineLifecycle::Active
                     ? ($status === OperationalStatus::Offline ? now()->subHours(30) : now()->subMinutes(5))
                     : null,
@@ -72,7 +72,7 @@ class DemoMachinesSeeder extends Seeder
         foreach ($inv['products'] as $key => $list) {
             foreach ($list as $i => $p) {
                 $products[$key][$i] = Product::withoutTenancy()->updateOrCreate(
-                    ['replenisher_id' => $companies[$key]->id, 'sku' => $p['sku']],
+                    ['distributor_id' => $companies[$key]->id, 'sku' => $p['sku']],
                     ['name' => $p['name'], 'brand' => $p['brand'], 'category' => $p['category'], 'unit_price' => $p['price'], 'is_active' => true],
                 );
             }
@@ -82,7 +82,7 @@ class DemoMachinesSeeder extends Seeder
 
         foreach ($inv['machines'] as $code => $spec) {
             $machine = Machine::withoutTenancy()->where('code', $code)->firstOrFail();
-            $list = $products[$companyKey[$machine->replenisher_id]];
+            $list = $products[$companyKey[$machine->distributor_id]];
             $slots = [];
 
             foreach ($inv['layout'] as $i => $cell) {
@@ -127,7 +127,7 @@ class DemoMachinesSeeder extends Seeder
 
                 $rows[] = [
                     'machine_id' => $machine->id, 'machine_slot_id' => $slot->id, 'product_id' => $product->id,
-                    'replenisher_id' => $machine->replenisher_id, 'quantity' => $qty,
+                    'distributor_id' => $machine->distributor_id, 'quantity' => $qty,
                     'unit_price' => $product->unit_price, 'total' => $product->unit_price * $qty,
                     'source' => 'simulator', 'sold_at' => $at, 'created_at' => $at, 'updated_at' => $at,
                 ];
@@ -141,17 +141,17 @@ class DemoMachinesSeeder extends Seeder
         mt_srand(); // back to a random seed
     }
 
-    private function company(array $c): Replenisher
+    private function company(array $c): Distributor
     {
         $owner = User::firstOrNew(['email' => $c['email']])->forceFill([
             'name' => $c['owner'],
             'password' => Hash::make('password'),
             'email_verified_at' => now(),
-            'role' => Role::Replenisher,
+            'role' => Role::Distributor,
         ]);
         $owner->save();
 
-        return Replenisher::firstOrCreate(['owner_user_id' => $owner->id], [
+        return Distributor::firstOrCreate(['owner_user_id' => $owner->id], [
             'company_name' => $c['name'],
             'brand' => $c['brand'],
             'trade_license_no' => 'TL-DEMO-'.strtoupper($c['brand']),
@@ -159,7 +159,7 @@ class DemoMachinesSeeder extends Seeder
             'address' => 'Dhaka, Bangladesh',
             'phone' => '01700000000',
             'email' => $c['email'],
-            'status' => ReplenisherStatus::Approved,
+            'status' => DistributorStatus::Approved,
         ]);
     }
 }

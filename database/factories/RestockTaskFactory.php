@@ -15,7 +15,7 @@ class RestockTaskFactory extends Factory
     {
         return [
             'machine_id' => Machine::factory()->active(),
-            'replenisher_id' => fn (array $a) => Machine::find($a['machine_id'])->replenisher_id,
+            'distributor_id' => fn (array $a) => Machine::find($a['machine_id'])->distributor_id,
             'source' => TaskSource::Manual,
             'status' => TaskStatus::Pending,
             'scheduled_for' => today(),

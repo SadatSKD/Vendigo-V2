@@ -24,7 +24,7 @@ test('every company page shows demo data for a seeded company', function (string
 })->with($pages);
 
 test('company pages open for a brand-new company with no data', function (string $route) {
-    $owner = User::factory()->replenisher()->create();
+    $owner = User::factory()->distributor()->create();
 
     $this->actingAs($owner)->get(route($route))->assertOk();
 })->with(array_map(fn ($p) => $p[0], $pages));
@@ -49,6 +49,6 @@ test('a company only sees its own rows', function () {
 test('seeded pages carry the live-refresh markers and channel list', function () {
     $this->seed(DatabaseSeeder::class);
 
-    $this->actingAs(pran())->get(route('company.machines.index'))->assertSee('data-live', false)->assertSee('vendigo-channels', false)->assertSee('replenisher.', false);
+    $this->actingAs(pran())->get(route('company.machines.index'))->assertSee('data-live', false)->assertSee('vendigo-channels', false)->assertSee('distributor.', false);
     $this->actingAs(User::where('email', 'admin@vendigo.test')->first())->get(route('admin.dashboard'))->assertSee('&quot;admin&quot;', false);
 });

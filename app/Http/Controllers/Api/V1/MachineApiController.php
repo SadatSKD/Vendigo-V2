@@ -83,7 +83,7 @@ class MachineApiController extends Controller
 
                 $sale = Sale::create([
                     'machine_id' => $machine->id, 'machine_slot_id' => $slot->id, 'product_id' => $slot->product_id,
-                    'replenisher_id' => $machine->replenisher_id, 'quantity' => $quantity,
+                    'distributor_id' => $machine->distributor_id, 'quantity' => $quantity,
                     'unit_price' => $slot->product->unit_price, 'total' => $slot->product->unit_price * $quantity,
                     'source' => $source, 'sold_at' => now(),
                 ]);

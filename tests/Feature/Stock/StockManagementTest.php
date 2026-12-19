@@ -2,14 +2,14 @@
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 
 function member2StockFixture(): array {
-    $company = Replenisher::factory()->create();
+    $company = Distributor::factory()->create();
     $operator = User::factory()->operator($company)->create();
     $machine = Machine::factory()->active($company)->create(['assigned_operator_id' => $operator->id]);
-    $product = Product::factory()->create(['replenisher_id' => $company->id]);
+    $product = Product::factory()->create(['distributor_id' => $company->id]);
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'product_id' => $product->id, 'slot_code' => 'A1', 'capacity' => 10, 'current_qty' => 5]);
     return [$company, $operator, $machine, $slot];
 }
@@ -37,7 +37,7 @@ test('member2 stock rejects invalid quantities', function () {
 });
 test('member2 rejects other company and unassigned operator and public user', function () {
     [$company, $operator, $machine, $slot] = member2StockFixture();
-    $other = Replenisher::factory()->create();
+    $other = Distributor::factory()->create();
     $unassigned = User::factory()->operator($company)->create();
     $this->actingAs($other->owner)->postJson(route('company.stock.update',$machine), ['slot_code'=>'A1','quantity'=>1])->assertNotFound();
     $this->actingAs($unassigned)->postJson(route('operator.stock.update',$machine), ['slot_code'=>'A1','quantity'=>1])->assertForbidden();

@@ -18,7 +18,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Deliberately NOT fillable: role, status, user_code, replenisher_id.
+     * Deliberately NOT fillable: role, status, user_code, distributor_id.
      * Set those explicitly (forceFill / attribute assignment) in trusted code only.
      *
      * @var list<string>
@@ -60,9 +60,9 @@ class User extends Authenticatable
         return $this->role === Role::Admin;
     }
 
-    public function isReplenisher(): bool
+    public function isDistributor(): bool
     {
-        return $this->role === Role::Replenisher;
+        return $this->role === Role::Distributor;
     }
 
     public function isOperator(): bool
@@ -85,22 +85,22 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             Role::Admin => 'admin.dashboard',
-            Role::Replenisher => 'company.dashboard',
+            Role::Distributor => 'company.dashboard',
             Role::Operator => 'operator.dashboard',
             default => 'account.dashboard',
         };
     }
 
     /**
-     * The company (replenisher) this user acts for:
-     * replenisher => the company they own; operator => the company that employs them.
+     * The company (distributor) this user acts for:
+     * distributor => the company they own; operator => the company that employs them.
      * Admins and regular users have none.
      */
     public function companyId(): ?int
     {
         return match ($this->role) {
-            Role::Replenisher => $this->ownedReplenisher?->id,
-            Role::Operator => $this->replenisher_id,
+            Role::Distributor => $this->ownedDistributor?->id,
+            Role::Operator => $this->distributor_id,
             default => null,
         };
     }
@@ -108,15 +108,15 @@ class User extends Authenticatable
     // ---- Relations ----------------------------------------------------
 
     /** Operator -> the company that employs them. */
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
-    /** Replenisher user -> the company they own. */
-    public function ownedReplenisher(): HasOne
+    /** Distributor user -> the company they own. */
+    public function ownedDistributor(): HasOne
     {
-        return $this->hasOne(Replenisher::class, 'owner_user_id');
+        return $this->hasOne(Distributor::class, 'owner_user_id');
     }
 
     public function applications(): HasMany

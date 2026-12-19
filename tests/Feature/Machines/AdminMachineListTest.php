@@ -7,7 +7,7 @@ use App\Models\User;
 beforeEach(fn () => $this->actingAs(User::factory()->admin()->create()));
 
 test('the admin machine list shows every machine with company, status and stock', function () {
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $live = Machine::factory()->active($company)->create(['name' => 'Gulshan Test Machine']);
     MachineSlot::factory()->create(['machine_id' => $live->id, 'capacity' => 10, 'current_qty' => 4]);
     $pool = Machine::factory()->available()->create(['name' => 'Pool Machine']);
@@ -18,8 +18,8 @@ test('the admin machine list shows every machine with company, status and stock'
 });
 
 test('the list filters by search, lifecycle, status and company', function () {
-    $a = User::factory()->replenisher()->create()->ownedReplenisher;
-    $b = User::factory()->replenisher()->create()->ownedReplenisher;
+    $a = User::factory()->distributor()->create()->ownedDistributor;
+    $b = User::factory()->distributor()->create()->ownedDistributor;
     Machine::factory()->active($a)->create(['name' => 'Alpha Campus']);
     Machine::factory()->offline(30, $b)->create(['name' => 'Beta Campus']);
     Machine::factory()->available()->create(['name' => 'Gamma Pool']);
@@ -37,5 +37,5 @@ test('bad filter values are rejected, not run', function () {
 
 test('only admins can open the list', function () {
     auth()->logout();
-    $this->actingAs(User::factory()->replenisher()->create())->get(route('admin.machines.index'))->assertForbidden();
+    $this->actingAs(User::factory()->distributor()->create())->get(route('admin.machines.index'))->assertForbidden();
 });

@@ -18,7 +18,7 @@ class CompanySalesImportController extends Controller
     private function companyId(): ?int
     {
         $user = auth()->user();
-        abort_unless($user->isAdmin() || ($user->isReplenisher() && $user->ownedReplenisher?->isApproved()), 403);
+        abort_unless($user->isAdmin() || ($user->isDistributor() && $user->ownedDistributor?->isApproved()), 403);
 
         return $user->isAdmin() ? null : $user->companyId();
     }
@@ -31,13 +31,13 @@ class CompanySalesImportController extends Controller
     public function create(): View
     {
         $company = $this->companyId();
-        $machines = Machine::withoutTenancy()->whereNotNull('replenisher_id')->when($company, fn ($q) => $q->where('replenisher_id', $company))->orderBy('code')->get(['id', 'code', 'name', 'replenisher_id']);
+        $machines = Machine::withoutTenancy()->whereNotNull('distributor_id')->when($company, fn ($q) => $q->where('distributor_id', $company))->orderBy('code')->get(['id', 'code', 'name', 'distributor_id']);
 
         return view('modules.sales.company-sales-import', [
             'prefix' => $this->prefix(),
             'machines' => $machines,
-            'products' => Product::withoutTenancy()->where('is_active', true)->whereIn('replenisher_id', $machines->pluck('replenisher_id')->unique())->orderBy('name')->get(['id', 'name', 'unit_price']),
-            'batches' => SalesImportBatch::withoutTenancy()->when($company, fn ($q) => $q->where('replenisher_id', $company))->latest()->limit(8)->get(),
+            'products' => Product::withoutTenancy()->where('is_active', true)->whereIn('distributor_id', $machines->pluck('distributor_id')->unique())->orderBy('name')->get(['id', 'name', 'unit_price']),
+            'batches' => SalesImportBatch::withoutTenancy()->when($company, fn ($q) => $q->where('distributor_id', $company))->latest()->limit(8)->get(),
         ]);
     }
 
@@ -75,7 +75,7 @@ class CompanySalesImportController extends Controller
     public function errors(SalesImportBatch $batch): StreamedResponse
     {
         $company = $this->companyId();
-        abort_if($company && $batch->replenisher_id !== $company, 404);
+        abort_if($company && $batch->distributor_id !== $company, 404);
 
         return response()->streamDownload(function () use ($batch) {
             $out = fopen('php://output', 'w');

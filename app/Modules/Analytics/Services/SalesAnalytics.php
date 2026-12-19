@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * M3-4: the numbers behind the analytics pages. One query set, scoped to a company (or every company for admin),
- * for a date range. Uses the query builder with an explicit replenisher filter, so a company can never see another's totals.
+ * for a date range. Uses the query builder with an explicit distributor filter, so a company can never see another's totals.
  */
 class SalesAnalytics
 {
@@ -39,7 +39,7 @@ class SalesAnalytics
 
     public function report(?int $companyId, Carbon $from, Carbon $to): array
     {
-        $base = fn () => DB::table('sales')->when($companyId, fn ($q) => $q->where('sales.replenisher_id', $companyId))
+        $base = fn () => DB::table('sales')->when($companyId, fn ($q) => $q->where('sales.distributor_id', $companyId))
             ->whereBetween('sales.sold_at', [$from, $to]);
 
         $byDay = $base()->selectRaw('date(sales.sold_at) d, sum(sales.total) revenue')->groupBy('d')->pluck('revenue', 'd');
@@ -56,8 +56,8 @@ class SalesAnalytics
                 ->groupBy('machines.id', 'machines.code', 'machines.name')->orderByDesc('revenue')->limit(10)->get(),
             'topProducts' => $base()->join('products', 'products.id', '=', 'sales.product_id')->selectRaw('products.name, sum(sales.total) revenue, sum(sales.quantity) units')
                 ->groupBy('products.id', 'products.name')->orderByDesc('units')->limit(10)->get(),
-            'byCompany' => $companyId ? collect() : $base()->join('replenishers', 'replenishers.id', '=', 'sales.replenisher_id')
-                ->selectRaw('replenishers.company_name, sum(sales.total) revenue, sum(sales.quantity) units')->groupBy('replenishers.id', 'replenishers.company_name')->orderByDesc('revenue')->get(),
+            'byCompany' => $companyId ? collect() : $base()->join('distributors', 'distributors.id', '=', 'sales.distributor_id')
+                ->selectRaw('distributors.company_name, sum(sales.total) revenue, sum(sales.quantity) units')->groupBy('distributors.id', 'distributors.company_name')->orderByDesc('revenue')->get(),
             'latest' => $this->latest($companyId),
         ];
     }
@@ -66,7 +66,7 @@ class SalesAnalytics
     public function latest(?int $companyId, int $limit = 8): Collection
     {
         return DB::table('sales')->join('machines', 'machines.id', '=', 'sales.machine_id')->leftJoin('products', 'products.id', '=', 'sales.product_id')
-            ->when($companyId, fn ($q) => $q->where('sales.replenisher_id', $companyId))
+            ->when($companyId, fn ($q) => $q->where('sales.distributor_id', $companyId))
             ->orderByDesc('sales.sold_at')->orderByDesc('sales.id')->limit($limit)
             ->get(['sales.sold_at', 'sales.quantity', 'sales.total', 'machines.name as machine', 'machines.code', 'products.name as product'])
             ->map(function ($r) {

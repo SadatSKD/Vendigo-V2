@@ -1,6 +1,6 @@
-@php $company = auth()->user()->ownedReplenisher; @endphp
+@php $company = auth()->user()->ownedDistributor; @endphp
 <x-app-layout title="Awaiting approval" :crumbs="['Awaiting approval']">
-    <x-ui.page-header eyebrow="Replenisher" title="Awaiting approval" subtitle="Vendigo reviews every company before it can run machines." />
+    <x-ui.page-header eyebrow="Distributor" title="Awaiting approval" subtitle="Vendigo reviews every company before it can run machines." />
 
     <x-ui.card>
         @if ($company)
@@ -9,9 +9,9 @@
                 <x-ui.badge :status="$company->status" dot />
             </div>
             <p class="mt-3 max-w-prose text-sm text-muted">
-                @if ($company->status === \App\Enums\ReplenisherStatus::Rejected)
+                @if ($company->status === \App\Enums\DistributorStatus::Rejected)
                     Your application was not approved. {{ $company->review_note }}
-                @elseif ($company->status === \App\Enums\ReplenisherStatus::Suspended)
+                @elseif ($company->status === \App\Enums\DistributorStatus::Suspended)
                     Your company is suspended. Contact Vendigo to restore access.
                 @else
                     We will email you as soon as a decision is made. Machine, stock and operator tools unlock once you are approved.

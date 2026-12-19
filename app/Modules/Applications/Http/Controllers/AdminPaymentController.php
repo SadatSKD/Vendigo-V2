@@ -21,7 +21,7 @@ class AdminPaymentController extends Controller
 
         $totals = Payment::withoutTenancy()->selectRaw('status, count(*) n, sum(amount) total')->groupBy('status')->get()->keyBy('status');
 
-        $payments = Payment::withoutTenancy()->with(['payer:id,name', 'replenisher:id,company_name,brand', 'payable'])
+        $payments = Payment::withoutTenancy()->with(['payer:id,name', 'distributor:id,company_name,brand', 'payable'])
             ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($f['kind'] ?? null, fn ($q, $v) => $q->where('kind', $v))
             ->latest()->paginate(15)->withQueryString();

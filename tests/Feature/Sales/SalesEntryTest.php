@@ -3,7 +3,7 @@
 use App\Enums\SaleSource;
 use App\Models\Machine;
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\Sale;
 use App\Models\SalesImportBatch;
 use App\Models\User;
@@ -11,11 +11,11 @@ use Illuminate\Http\UploadedFile;
 
 function salesCompany(string $code = 'VND-9001'): array
 {
-    $company = Replenisher::factory()->create();
-    $owner = User::factory()->replenisher()->create(['replenisher_id' => $company->id]);
+    $company = Distributor::factory()->create();
+    $owner = User::factory()->distributor()->create(['distributor_id' => $company->id]);
     $company->update(['owner_user_id' => $owner->id]);
     $machine = Machine::factory()->active($company)->create(['code' => $code]);
-    Product::factory()->create(['replenisher_id' => $company->id, 'name' => 'Mango Drink', 'unit_price' => 25]);
+    Product::factory()->create(['distributor_id' => $company->id, 'name' => 'Mango Drink', 'unit_price' => 25]);
 
     return [$owner, $company, $machine];
 }

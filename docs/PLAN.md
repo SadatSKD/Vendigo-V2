@@ -83,14 +83,14 @@ Each list is ordered. **Core first** = what other people need soonest. Tick item
 
 **Core first (P1)**
 - [ ] M1-1 Admin machine create/edit with **Google Maps location picker** (`<x-map.location-picker>`); auto code; save lat/lng; retire machine.
-- [ ] M1-1 Admin machines list (filters lifecycle/owner), "My machines" page for replenisher, **allocation** form.
-- [ ] M1-4 **Replenisher registration form** → pending company (hand-off to M2-1's approval inbox).
+- [ ] M1-1 Admin machines list (filters lifecycle/owner), "My machines" page for distributor, **allocation** form.
+- [ ] M1-4 **Distributor registration form** → pending company (hand-off to M2-1's approval inbox).
 - [ ] M1-4 Operators page: list, **Add operator**, `OperatorIdGenerator` check, **Send invite** (SendGrid via `MAIL_MAILER`), signed set-password page, deactivate/reactivate.
 
 **Complete (P2)**
 - [ ] M1-2 Manual stock form (slots of a machine), stock history, validation; machine-token **stock API** (replace the 501 stub), token regenerate in M1-1.
 - [ ] M1-3 Public QR page `/report/{code}` + printable QR sheet; fault form for logged-in users; routing minor/hardware.
-- [ ] M1-3 Fault workflow: assign (replenisher) → resolve (notes) → close; operator escalate; admin hardware queue; notifications at each step.
+- [ ] M1-3 Fault workflow: assign (distributor) → resolve (notes) → close; operator escalate; admin hardware queue; notifications at each step.
 - [ ] M1-4 Company profile edit; admin companies list + suspend company.
 - [ ] Pest tests, tenancy tests, 360 px review.
 
@@ -111,8 +111,8 @@ Each list is ordered. **Core first** = what other people need soonest. Tick item
 - [ ] M2-1 Application form (map pick of an available machine), "My applications" with live status.
 
 **Complete (P2)**
-- [ ] M2-1 Admin **approval inbox** (applications + pending replenisher accounts from M1-4): approve / reject / request more info; applicant resubmits.
-- [ ] M2-1 **SSLCommerz sandbox**: init → redirect → success/fail/cancel + IPN server-side validation, idempotent; receipt page (printable); machine `reserved → active`; promote user to replenisher.
+- [ ] M2-1 Admin **approval inbox** (applications + pending distributor accounts from M1-4): approve / reject / request more info; applicant resubmits.
+- [ ] M2-1 **SSLCommerz sandbox**: init → redirect → success/fail/cancel + IPN server-side validation, idempotent; receipt page (printable); machine `reserved → active`; promote user to distributor.
 - [ ] M2-4 Allocation validity, reminders (30/7/1 d), renewal payment (reuse M2-1 code), `authority:check-expiry` → suspend; admin suspend/reinstate with reason; purchase API refuses suspended machines (423).
 - [ ] M2-3 Wire notification types from other features (low stock, offline, fault, notice, application, payment, renewal, suspension) — agree payload shapes with owners.
 - [ ] Tests, replayed-callback test, tenancy tests, 360 px.
@@ -134,7 +134,7 @@ Each list is ordered. **Core first** = what other people need soonest. Tick item
 
 **Complete (P2)**
 - [ ] M3-1 **Directions**: route from visitor to machine (real driver + fake), distance/ETA, "Open demo machine".
-- [ ] M3-2 **Operator mobile page**: today's tasks, collect checklist → restock with actual qty, big **Navigate** button; completion → `ReplenishmentRecorder` + close notice + notify replenisher. `restock:auto-generate` scheduler.
+- [ ] M3-2 **Operator mobile page**: today's tasks, collect checklist → restock with actual qty, big **Navigate** button; completion → `ReplenishmentRecorder` + close notice + notify distributor. `restock:auto-generate` scheduler.
 - [ ] M3-3 Manual sales entry; **CSV import** with template, row validation, error report, batch record.
 - [ ] M3-4 Analytics: top 10 machines by revenue, top 10 products by volume, date range, trend line, live sales ticker (`SaleRecorded`).
 - [ ] Tests (CSV edge cases: bad numbers, unknown machine, other company's machine), tenancy tests, 360 px (operator page especially).
@@ -152,7 +152,7 @@ Each list is ordered. **Core first** = what other people need soonest. Tick item
 **Core first (P1)**
 - [ ] M4-1 Product catalog CRUD (company-scoped), images, price edit; **slot setup per machine** (slot code, product, capacity, threshold override) with validation rules.
 - [ ] M4-3 Audit log viewer: table with search/filter (user, action, date), detail drawer — works as soon as others start logging.
-- [ ] M4-4 Platform settings (admin) and company settings (replenisher) forms writing `settings`; verify `SettingsService` fallbacks.
+- [ ] M4-4 Platform settings (admin) and company settings (distributor) forms writing `settings`; verify `SettingsService` fallbacks.
 
 **Complete (P2)**
 - [ ] M4-2 Replenishment history: list + filters (machine, person, date) + detail + CSV download; harden `ReplenishmentRecorder` with tests.
@@ -175,7 +175,7 @@ M4-1 (products/slots) ─► M1-2 stock forms, M3-2 suggestions, M3-3 sales entr
 M2-2 status service    ─► M1-2, M3-2, purchase, dashboards      (skeleton default covers day 1)
 M2-3 notifications     ─► M1-3 faults, M3-2 notices, M2-1/2/4   (skeleton default covers day 1)
 M1-1 machines          ─► M2-1 applications, M3-1 finder        (seeded data covers day 1)
-M1-4 replenisher form  ─► M2-1 approval inbox                   (seeded pending company covers day 1)
+M1-4 distributor form  ─► M2-1 approval inbox                   (seeded pending company covers day 1)
 M3-2 task completion   ─► M4-2 history (via ReplenishmentRecorder, default exists)
 M2-1 payment           ─► M2-4 renewal (same code)
 ```
@@ -187,7 +187,7 @@ Because the skeleton ships working defaults and rich seed data, **nobody waits f
 
 Run these cross-feature scenarios together (pair of owners in brackets):
 
-1. **Onboard a company:** register as replenisher (M1-4) → admin approves (M2-1) → company logs in → adds products (M4-1) → adds operator (M1-4) → operator sets password.
+1. **Onboard a company:** register as distributor (M1-4) → admin approves (M2-1) → company logs in → adds products (M4-1) → adds operator (M1-4) → operator sets password.
 2. **Get a machine:** user applies (M2-1) → admin requests info → user resubmits → admin approves → pays (fake then SSLCommerz sandbox) → receipt → machine active on finder (M3-1).
 3. **Sell:** simulator buy (skeleton) → pin, stock, ticker, analytics (M2-2, M3-4) → low stock → Needs Restocking.
 4. **Restock:** notice (M3-2) → operator phone page → collect → navigate → restock → history (M4-2) → status Normal (M2-2) → audit entries (M4-3).
@@ -220,7 +220,7 @@ Use two windows side by side (admin/company on the left, simulator on the right)
 
 1. **Find** (30 s): guest opens the finder → pins, hover card with products & prices, "Get directions".
 2. **Apply & pay** (90 s): user applies for an available machine → admin approves → user pays (sandbox) → receipt → machine turns green.
-3. **Setup** (45 s): the new replenisher adds a product and an operator; operator ID email arrives.
+3. **Setup** (45 s): the new distributor adds a product and an operator; operator ID email arrives.
 4. **Buy** (90 s): click a pin → simulator → buy items → on the other window: stock drops, ticker + analytics move, pin turns amber when low. *Two windows buy the last item → only one succeeds.*
 5. **Restock** (90 s): Notice → operator phone page buzzes → Navigate → complete → pin green → replenishment history entry.
 6. **Fault** (45 s): scan QR (open URL) → minor fault routed to company; hardware fault goes to Vendigo.

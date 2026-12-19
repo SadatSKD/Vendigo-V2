@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Auth\Events\Registered;
@@ -21,7 +21,7 @@ use Illuminate\View\View;
 /**
  * Public sign-up has exactly two kinds of account:
  *  - user         a regular user, active straight away
- *  - replenisher  a supplier company; the account exists but waits for admin approval
+ *  - distributor  a supplier company; the account exists but waits for admin approval
  * Operators never sign up: their company invites them (App\Services\OperatorInvitation).
  */
 class RegisteredUserController extends Controller
@@ -34,10 +34,10 @@ class RegisteredUserController extends Controller
     public function store(Request $request, NotificationService $notifications): RedirectResponse
     {
         $request->mergeIfMissing(['account_type' => 'user']);
-        $isCompany = $request->input('account_type') === 'replenisher';
+        $isCompany = $request->input('account_type') === 'distributor';
 
         $data = $request->validate([
-            'account_type' => ['required', Rule::in(['user', 'replenisher'])],
+            'account_type' => ['required', Rule::in(['user', 'distributor'])],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
@@ -59,12 +59,12 @@ class RegisteredUserController extends Controller
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
                 'password' => Hash::make($data['password']),
-                'role' => $isCompany ? Role::Replenisher : Role::User,
+                'role' => $isCompany ? Role::Distributor : Role::User,
             ]);
             $user->save();
 
             if ($isCompany) {
-                Replenisher::create([
+                Distributor::create([
                     'owner_user_id' => $user->id,
                     'company_name' => $data['company_name'],
                     'brand' => ($data['brand'] ?? null) ?: $data['company_name'],
@@ -73,7 +73,7 @@ class RegisteredUserController extends Controller
                     'address' => $data['company_address'],
                     'phone' => $data['company_phone'],
                     'email' => ($data['company_email'] ?? null) ?: $data['email'],
-                    'status' => ReplenisherStatus::Pending,
+                    'status' => DistributorStatus::Pending,
                 ]);
             }
 
@@ -81,9 +81,9 @@ class RegisteredUserController extends Controller
         });
 
         if ($isCompany) {
-            $notifications->send(User::where('role', Role::Admin->value)->get(), 'replenisher.applied', [
+            $notifications->send(User::where('role', Role::Admin->value)->get(), 'distributor.applied', [
                 'title' => 'New company awaiting approval',
-                'body' => $data['company_name'].' registered as a replenisher.',
+                'body' => $data['company_name'].' registered as a distributor.',
                 'url' => url('/admin/approvals'),
             ]);
         }

@@ -18,7 +18,7 @@
         <x-ui.card title="Needs attention" subtitle="Offline, empty or running low" :flush="true">
             @forelse ($attention as $m)
                 <a href="{{ route('finder.show', $m->code) }}" class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm hover:bg-surface-2">
-                    <span class="min-w-0"><b class="block truncate">{{ $m->name }}</b><span class="text-xs text-subtle">{{ $m->code }} · {{ $m->replenisher?->brand ?: $m->replenisher?->company_name }}</span></span>
+                    <span class="min-w-0"><b class="block truncate">{{ $m->name }}</b><span class="text-xs text-subtle">{{ $m->code }} · {{ $m->distributor?->brand ?: $m->distributor?->company_name }}</span></span>
                     <x-ui.badge :status="$m->operational_status" dot />
                 </a>
             @empty
@@ -30,7 +30,7 @@
         <x-ui.card title="Recent activity" subtitle="Latest actions across the platform" :flush="true">
             @forelse ($recent as $log)
                 <div class="flex items-start justify-between gap-3 border-t border-line px-5 py-3 text-sm">
-                    <span class="min-w-0"><b class="block">{{ $log->action }}</b><span class="text-xs text-subtle">{{ $log->user?->name ?? 'System' }}@if ($log->replenisher) · {{ $log->replenisher->brand ?: $log->replenisher->company_name }}@endif</span></span>
+                    <span class="min-w-0"><b class="block">{{ $log->action }}</b><span class="text-xs text-subtle">{{ $log->user?->name ?? 'System' }}@if ($log->distributor) · {{ $log->distributor->brand ?: $log->distributor->company_name }}@endif</span></span>
                     <span class="shrink-0 text-xs text-muted">{{ $log->created_at->diffForHumans() }}</span>
                 </div>
             @empty

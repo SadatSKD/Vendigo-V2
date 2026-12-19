@@ -22,7 +22,7 @@ class AdminFaultController extends Controller
 
         $counts = Fault::withoutTenancy()->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
 
-        $faults = Fault::withoutTenancy()->with(['machine:id,code,name', 'replenisher:id,company_name,brand', 'reporter:id,name', 'assignee:id,name'])
+        $faults = Fault::withoutTenancy()->with(['machine:id,code,name', 'distributor:id,company_name,brand', 'reporter:id,name', 'assignee:id,name'])
             ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($f['severity'] ?? null, fn ($q, $v) => $q->where('severity', $v))
             ->when($f['category'] ?? null, fn ($q, $v) => $q->where('category', $v))
