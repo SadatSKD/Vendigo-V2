@@ -20,6 +20,24 @@ class RestockDispatcher
 {
     public function __construct(private NotificationService $notifications, private AuditLogger $audit) {}
 
+    /** The company pressed the notice again while a task is still open: ping the operator again, live. */
+    public function remind(RestockTask $task): bool
+    {
+        $machine = Machine::withoutTenancy()->find($task->machine_id);
+        $operator = $task->operator_id ? User::find($task->operator_id) : null;
+
+        if ($operator) {
+            $this->notifications->send($operator, 'restock.assigned', [
+                'title' => 'Reminder: restock '.$machine?->name,
+                'body' => ($machine?->code ?? 'A machine').' still needs your visit. Open the task.',
+                'url' => route('operator.tasks.show', $task),
+            ]);
+        }
+        event(new TaskUpdated($task->refresh()));
+
+        return (bool) $operator;
+    }
+
     /** @return bool true when the task was handed to an operator */
     public function handOff(RestockTask $task): bool
     {

@@ -37,6 +37,31 @@ class OperatorTaskController extends Controller
         return view('modules.restock.operator-tasks-show', ['task' => $task->load(['machine', 'items.slot', 'items.product'])]);
     }
 
+    /** One button: everything on the list is collected from the warehouse (the first collect moves the task to in progress). */
+    public function collectAll(RestockTask $task, AuditLogger $audit): RedirectResponse
+    {
+        $this->authorize('view', $task);
+
+        DB::transaction(function () use ($task, $audit) {
+            $locked = RestockTask::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($locked->status, [TaskStatus::Pending, TaskStatus::InProgress], true) && $locked->operator_id === auth()->id(), 409, 'This task is closed.');
+
+            $count = $locked->items()->whereNull('collected_at')->update(['collected_at' => now()]);
+
+            if ($locked->status === TaskStatus::Pending) {
+                $locked->update(['status' => TaskStatus::InProgress, 'started_at' => now()]);
+                $audit->log('restock.started', $locked);
+            }
+            if ($count > 0) {
+                $audit->log('restock.collected_all', $locked, ['items' => $count]);
+            }
+        });
+
+        event(new TaskUpdated($task->refresh()));
+
+        return back();
+    }
+
     /** Tick (or untick) one item as collected from the warehouse. */
     public function collect(RestockTask $task, RestockTaskItem $item, AuditLogger $audit): RedirectResponse
     {

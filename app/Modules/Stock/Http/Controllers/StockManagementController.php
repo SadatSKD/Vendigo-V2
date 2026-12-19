@@ -58,7 +58,12 @@ class StockManagementController extends Controller
             ->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('recorded_at', '<=', $date))
             ->orderByDesc('recorded_at')->orderByDesc('id')->paginate(20)->withQueryString();
         $thresholds = $slots->mapWithKeys(fn ($slot) => [$slot->id => $settings->lowStockThreshold($slot, $machine)]);
-        return view('modules.stock.management-show', compact('machine', 'slots', 'entries', 'thresholds') + ['area' => $this->area($request)]);
+        // The company picks which of its operators gets the restock notice (shown only on the company page).
+        $operators = $request->user()->isDistributor()
+            ? \App\Models\User::where('role', 'operator')->where('status', 'active')->where('distributor_id', $machine->distributor_id)->orderBy('name')->get(['id', 'name', 'user_code'])
+            : collect();
+
+        return view('modules.stock.management-show', compact('machine', 'slots', 'entries', 'thresholds', 'operators') + ['area' => $this->area($request)]);
     }
 
     public function update(UpdateStockRequest $request, Machine $machine, StockService $stock, AuditLogger $audit)
@@ -78,5 +83,34 @@ class StockManagementController extends Controller
             throw ValidationException::withMessages(['quantity' => 'Quantity must be between zero and slot capacity.']);
         }
         return redirect()->route($this->area($request).'.stock.show', $machine)->with('status', 'Stock updated successfully.');
+    }
+
+    /** One click: fill every slot that has a product up to its capacity. Each change is a normal stock entry, so status, events and history follow. */
+    public function refillAll(Request $request, Machine $machine, StockService $stock, AuditLogger $audit)
+    {
+        $this->authorize('view', $machine);
+        $filled = 0;
+        $units = 0;
+
+        DB::transaction(function () use ($machine, $request, $stock, $audit, &$filled, &$units) {
+            $locked = Machine::query()->whereKey($machine->id)->lockForUpdate()->firstOrFail();
+            $this->authorize('view', $locked);
+
+            foreach ($locked->slots()->whereNotNull('product_id')->orderBy('slot_code')->get() as $slot) {
+                if ($slot->current_qty >= $slot->capacity) {
+                    continue;
+                }
+                $units += $slot->capacity - $slot->current_qty;
+                $stock->setQuantity($slot, $slot->capacity, StockSource::Manual, $request->user());
+                $filled++;
+            }
+
+            if ($filled > 0) {
+                $audit->log('stock.refill_all', $locked, ['slots' => $filled, 'units' => $units]);
+            }
+        });
+
+        return redirect()->route($this->area($request).'.stock.show', $machine)
+            ->with('status', $filled > 0 ? "Refilled {$filled} slot(s) to capacity (+{$units} units)." : 'Every slot with a product is already full.');
     }
 }

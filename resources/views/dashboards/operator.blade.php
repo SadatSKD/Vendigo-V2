@@ -19,16 +19,23 @@
     </x-ui.card>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-2">
-        <x-ui.card title="My machines" :flush="true">
+        <x-ui.card title="My machines" subtitle="Worst first. Tap a machine to open it" :flush="true">
             @forelse ($machines as $m)
-                <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm"><span class="min-w-0"><b class="block truncate">{{ $m->name }}</b><span class="text-xs text-subtle">{{ $m->code }}</span></span><x-ui.badge :status="$m->operational_status" dot /></div>
+                @php($openTask = $m->restockTasks->first())
+                <a href="{{ $openTask ? route('operator.tasks.show', $openTask) : route('operator.stock.show', $m) }}" class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm hover:bg-surface-2">
+                    <span class="min-w-0">
+                        <b class="block truncate">{{ $m->name }}</b>
+                        <span class="text-xs text-subtle">{{ $m->code }}@if ($m->stock_capacity) · {{ $m->stock_qty }}/{{ $m->stock_capacity }} units @endif @if ($openTask) · <b class="text-warn">task open</b> @endif</span>
+                    </span>
+                    <x-ui.badge :status="$m->operational_status" dot />
+                </a>
             @empty
                 <p class="border-t border-line px-5 py-6 text-sm text-muted">No machines assigned yet.</p>
             @endforelse
         </x-ui.card>
         <x-ui.card title="Faults assigned to me" :flush="true">
             @forelse ($faults as $f)
-                <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm"><span class="min-w-0"><b class="block truncate">{{ $f->machine->name }}</b><span class="text-xs text-subtle">{{ $f->type->label() }} · {{ $f->created_at->diffForHumans() }}</span></span><x-ui.badge :status="$f->severity" dot /></div>
+                <a href="{{ route('faults.show', $f) }}" class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm hover:bg-surface-2"><span class="min-w-0"><b class="block truncate">{{ $f->machine->name }}</b><span class="text-xs text-subtle">{{ $f->type->label() }} · {{ $f->created_at->diffForHumans() }}</span></span><x-ui.badge :status="$f->severity" dot /></a>
             @empty
                 <p class="border-t border-line px-5 py-6 text-sm text-muted">No open faults.</p>
             @endforelse

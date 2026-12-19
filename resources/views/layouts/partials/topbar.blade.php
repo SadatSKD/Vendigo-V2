@@ -22,6 +22,10 @@
         <x-ui.input name="q" type="search" icon="search" placeholder="Search machines…" :value="request('q')" class="!bg-surface" />
     </form>
 
+    @if (auth()->user()->isOperator() && auth()->user()->distributor)
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-fg" title="You work for {{ auth()->user()->distributor->company_name }}">{{ auth()->user()->distributor->brand ?: auth()->user()->distributor->company_name }} employee</span>
+    @endif
+
     <span data-live-pill class="hidden inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand" title="Updates appear instantly"><span class="size-1.5 animate-pulse rounded-full bg-brand"></span>Live</span>
 
     <x-ui.bell />

@@ -38,7 +38,7 @@ class TaskGenerator
             }
             $busy = $machine->restockTasks()->whereIn('status', [TaskStatus::Pending->value, TaskStatus::InProgress->value])
                 ->with('items')->get()->flatMap(fn ($task) => $task->items->pluck('machine_slot_id'))->unique();
-            $rows = $this->suggester->forMachine($machine)->filter(fn ($row) => $row['product']?->is_active
+            $rows = $this->suggester->forMachine($machine, all: ! $automatic)->filter(fn ($row) => $row['product']?->is_active
                 && ! $busy->contains($row['slot']->id)
                 && (! $automatic || $row['current'] <= $this->settings->lowStockThreshold($row['slot'], $machine)));
             if ($rows->isEmpty()) {

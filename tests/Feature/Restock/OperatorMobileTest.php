@@ -78,3 +78,28 @@ test('an operator cannot open or collect another operator\'s task', function () 
     $this->actingAs($stranger)->get(route('operator.tasks.show', $task))->assertForbidden();
     $this->post(route('operator.tasks.collect', [$task, $task->items->first()]))->assertForbidden();
 });
+
+test('one Collect all button marks every item collected and starts the task', function () {
+    [$owner, $operator, $machine] = noticeSetup();
+    \App\Models\MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'A2', 'product_id' => $machine->slots()->first()->product_id, 'capacity' => 10, 'current_qty' => 2]);
+    $this->actingAs($owner)->post(route('company.restock.notice', $machine))->assertRedirect();
+    $task = RestockTask::firstOrFail();
+    expect($task->items)->toHaveCount(2)->and($task->status)->toBe(TaskStatus::Pending);
+
+    $this->actingAs($operator)->get(route('operator.tasks.show', $task))->assertSee('Collect all (2 items)');
+    $this->actingAs($operator)->post(route('operator.tasks.collect_all', $task))->assertRedirect();
+
+    $task->refresh();
+    expect($task->status)->toBe(TaskStatus::InProgress)->and($task->items->every(fn ($i) => $i->collected_at !== null))->toBeTrue();
+    $this->actingAs($operator)->get(route('operator.tasks.show', $task))->assertDontSee('Collect all')->assertSee('Done: update stock');
+});
+
+test('only the assigned operator can use Collect all', function () {
+    [$owner, , $machine] = noticeSetup();
+    $this->actingAs($owner)->post(route('company.restock.notice', $machine));
+    $task = RestockTask::firstOrFail();
+    $other = User::factory()->operator(Distributor::find($machine->distributor_id))->create();
+
+    $this->actingAs($other)->post(route('operator.tasks.collect_all', $task))->assertForbidden();
+    expect($task->items()->whereNotNull('collected_at')->count())->toBe(0);
+});

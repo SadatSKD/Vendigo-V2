@@ -21,9 +21,12 @@ test('member2 admin can update stock and see history', function () {
     $this->assertDatabaseHas('stock_entries',['machine_slot_id'=>$slot->id,'qty_before'=>5,'qty_after'=>8,'recorded_by'=>$admin->id,'source'=>'manual']);
     $this->get(route('admin.stock.show',$machine))->assertOk()->assertSee('Stock history');
 });
-test('member2 company and assigned operator can update own stock', function () {
+test('the assigned operator updates stock; the company cannot set quantities itself', function () {
     [$company, $operator, $machine, $slot] = member2StockFixture();
-    $this->actingAs($company->owner)->post(route('company.stock.update',$machine), ['slot_code'=>'A1','quantity'=>7])->assertRedirect();
+    // The company has no stock-write route: it sends a restock notice and its operator does the counting.
+    $this->actingAs($company->owner)->post('/company/machines/'.$machine->code.'/stock', ['slot_code'=>'A1','quantity'=>7])->assertStatus(405);
+    $this->actingAs($company->owner)->post('/company/machines/'.$machine->code.'/stock/refill-all')->assertStatus(404);
+    expect($slot->refresh()->current_qty)->toBe(5);
     $this->actingAs($operator)->post(route('operator.stock.update',$machine), ['slot_code'=>'A1','quantity'=>9])->assertRedirect();
     expect($slot->refresh()->current_qty)->toBe(9);
 });
@@ -39,7 +42,7 @@ test('member2 rejects other company and unassigned operator and public user', fu
     [$company, $operator, $machine, $slot] = member2StockFixture();
     $other = Distributor::factory()->create();
     $unassigned = User::factory()->operator($company)->create();
-    $this->actingAs($other->owner)->postJson(route('company.stock.update',$machine), ['slot_code'=>'A1','quantity'=>1])->assertNotFound();
+    $this->actingAs($other->owner)->getJson(route('company.stock.show',$machine))->assertNotFound();
     $this->actingAs($unassigned)->postJson(route('operator.stock.update',$machine), ['slot_code'=>'A1','quantity'=>1])->assertForbidden();
     $this->actingAs(User::factory()->create())->postJson(route('admin.stock.update',$machine), ['slot_code'=>'A1','quantity'=>1])->assertForbidden();
     expect($slot->refresh()->current_qty)->toBe(5);

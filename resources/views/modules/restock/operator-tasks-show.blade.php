@@ -61,6 +61,12 @@
         <form method="POST" action="{{ route('operator.tasks.complete', $task) }}" class="space-y-3">@csrf
     @endif
 
+    @if ($open && ! $allCollected)
+        <form method="POST" action="{{ route('operator.tasks.collect_all', $task) }}" class="mb-4">@csrf
+            <button class="w-full rounded-2xl bg-brand px-4 py-4 text-base font-black text-brand-ink shadow-glow">Collect all ({{ $task->items->count() }} items)</button>
+        </form>
+    @endif
+
     <div class="space-y-3">
         @foreach ($task->items as $i)
             @php($free = max(0, ($i->slot?->capacity ?? 0) - ($i->slot?->current_qty ?? 0)))
@@ -69,9 +75,7 @@
                     <span class="min-w-0"><b class="block leading-tight">{{ $i->slot?->slot_code }} · {{ $i->product?->name ?? 'Empty slot' }}</b>
                         <span class="text-xs text-subtle">Now {{ $i->slot?->current_qty }}/{{ $i->slot?->capacity }} · suggested <b class="text-fg">{{ $i->suggested_qty }}</b></span></span>
                     @if ($open && ! $allCollected)
-                        <button form="collect-{{ $i->id }}" class="shrink-0 rounded-xl px-4 py-3 text-sm font-black {{ $i->collected_at ? 'bg-brand text-brand-ink' : 'border border-line text-fg' }}" aria-pressed="{{ $i->collected_at ? 'true' : 'false' }}">
-                            {{ $i->collected_at ? '✓ Collected' : 'Collect' }}
-                        </button>
+                        <span class="shrink-0 text-sm font-black {{ $i->collected_at ? 'text-brand' : 'text-muted' }}">{{ $i->collected_at ? '✓ Collected' : 'To collect' }}</span>
                     @elseif (! $open)
                         <span class="shrink-0 text-right"><b class="text-lg">{{ $i->restocked_qty ?? '—' }}</b><span class="block text-xs text-muted">loaded</span></span>
                     @endif
@@ -90,13 +94,6 @@
             <button class="mt-4 w-full rounded-2xl bg-brand px-4 py-4 text-base font-black text-brand-ink">Done: update stock</button>
         </form>
     @elseif ($open)
-        <p class="mt-4 text-center text-xs text-muted">{{ $task->items->filter->collected_at->count() }} of {{ $task->items->count() }} collected. Tick every item to continue.</p>
-    @endif
-
-    {{-- Hidden per-item forms (outside the main form so they never nest). --}}
-    @if ($open && ! $allCollected)
-        @foreach ($task->items as $i)
-            <form id="collect-{{ $i->id }}" method="POST" action="{{ route('operator.tasks.collect', [$task, $i]) }}" class="hidden">@csrf</form>
-        @endforeach
+        <p class="mt-4 text-center text-xs text-muted">Collect everything on the list from the warehouse, then enter what you loaded.</p>
     @endif
 </x-app-layout>

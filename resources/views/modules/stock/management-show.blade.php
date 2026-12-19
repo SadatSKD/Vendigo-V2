@@ -1,16 +1,36 @@
 <x-app-layout :title="$machine->name.' · Stock'" :crumbs="['Stock management', $machine->code]">
     <x-ui.page-header :title="$machine->name" :subtitle="$machine->code.' · Stock entry and history'">
         <x-ui.button :href="route($area === 'company' ? 'company.stock.list' : $area.'.stock.index')" variant="secondary">All machines</x-ui.button>
+        @if($area === 'company' && $machine->lifecycle->value === 'active')
+            <form method="POST" action="{{ route('company.restock.notice', $machine) }}" class="flex flex-wrap items-center gap-2" onsubmit="return confirm('Send a restock notice for {{ $machine->code }}?')">
+                @csrf
+                <label class="sr-only" for="operator_id">Operator</label>
+                <select id="operator_id" name="operator_id" class="rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm">
+                    @unless($machine->assigned_operator_id)<option value="">Choose an operator…</option>@endunless
+                    @foreach($operators as $op)<option value="{{ $op->id }}" @selected($op->id === $machine->assigned_operator_id)>{{ $op->name }}</option>@endforeach
+                </select>
+                <x-ui.button type="submit">Send restock notice</x-ui.button>
+            </form>
+        @endif
+        @if($area !== 'company' && $slots->contains(fn ($s) => $s->product_id))
+            <form method="POST" action="{{ route($area.'.stock.refill', $machine) }}" onsubmit="return confirm('Refill every slot to its full capacity?')">
+                @csrf
+                <x-ui.button type="submit">Refill all to capacity</x-ui.button>
+            </form>
+        @endif
     </x-ui.page-header>
     @if(session('status'))<p class="mb-4 rounded-lg border border-line p-3 text-brand">{{ session('status') }}</p>@endif
     @if($errors->any())<div class="mb-4 rounded-lg border border-line p-3 text-bad" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+    @if($area === 'company')
+        <p class="mb-4 rounded-lg border border-line p-3 text-sm text-muted">Quantities are counted and filled by this machine's operator. Press <b>Send restock notice to operator</b> and they get a task with the suggested amounts. Slot products and capacities are set under Slots.</p>
+    @endif
     <div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         @forelse($slots as $slot)
             <div class="rounded-xl border border-line bg-surface p-4">
                 <div class="flex justify-between gap-2"><b>{{ $slot->slot_code }} · {{ $slot->product?->name ?? 'Empty slot' }}</b><b>{{ $slot->current_qty }}/{{ $slot->capacity }}</b></div>
                 <p class="my-2 text-xs text-muted">Low stock threshold: {{ $thresholds[$slot->id] }}</p>
                 <x-ui.progress :value="$slot->current_qty" :max="$slot->capacity" :low="$thresholds[$slot->id]" />
-                @if($slot->product_id)
+                @if($slot->product_id && $area !== 'company')
                     <form method="POST" action="{{ route($area.'.stock.update', $machine) }}" class="mt-4 space-y-2">
                         @csrf
                         <input type="hidden" name="slot_code" value="{{ $slot->slot_code }}">

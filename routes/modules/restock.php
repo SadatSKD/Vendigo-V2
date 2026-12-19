@@ -23,6 +23,7 @@ Areas::operator(function () {
     Route::get('/tasks', [OperatorTasks::class, 'index'])->name('tasks.index');
     Route::get('/tasks/{task}', [OperatorTasks::class, 'show'])->name('tasks.show');
     Route::post('/tasks/{task}/items/{item}/collect', [OperatorTasks::class, 'collect'])->name('tasks.collect');
+    Route::post('/tasks/{task}/collect-all', [OperatorTasks::class, 'collectAll'])->name('tasks.collect_all');
     Route::post('/tasks/{task}/start', [Tasks::class, 'start'])->name('tasks.start');
     Route::post('/tasks/{task}/complete', [Tasks::class, 'complete'])->name('tasks.complete');
 });
