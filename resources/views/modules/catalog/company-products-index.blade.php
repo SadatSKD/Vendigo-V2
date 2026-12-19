@@ -7,8 +7,9 @@
     @can('create', \App\Models\Product::class)
         <details class="mb-6 rounded-2xl border border-line bg-surface p-4" @if ($errors->hasBag('product_new')) open @endif>
             <summary class="cursor-pointer font-bold text-brand">+ New product</summary>
-            <form method="POST" action="{{ route('company.products.store') }}" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <form method="POST" action="{{ route('company.products.store') }}" enctype="multipart/form-data" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @csrf
+                <x-ui.field label="Photo" name="image" bag="product_new" hint="JPG, PNG or WebP, up to 3 MB. Stored on Cloudinary."><input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp" class="block w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm"></x-ui.field>
                 <x-ui.field label="Name" name="name" bag="product_new" required><x-ui.input name="name" :value="old('name')" bag="product_new" required /></x-ui.field>
                 <x-ui.field label="Brand" name="brand" bag="product_new"><x-ui.input name="brand" :value="old('brand')" bag="product_new" /></x-ui.field>
                 <x-ui.field label="Category" name="category" bag="product_new"><x-ui.input name="category" :value="old('category')" bag="product_new" placeholder="Drink, Snack, ..." /></x-ui.field>
@@ -41,8 +42,9 @@
                         <td colspan="8">
                             <details @if ($errors->hasBag($bag)) open @endif>
                                 <summary class="cursor-pointer text-sm font-bold text-brand">Edit {{ $p->name }}</summary>
-                                <form method="POST" action="{{ route('company.products.update', $p) }}" class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                <form method="POST" action="{{ route('company.products.update', $p) }}" enctype="multipart/form-data" class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     @csrf @method('PATCH')
+                                    <x-ui.field label="Photo" name="image" :bag="$bag" hint="Choose a file to replace the current photo."><input type="file" name="image" id="image-{{ $p->id }}" accept="image/jpeg,image/png,image/webp" class="block w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm"></x-ui.field>
                                     <x-ui.field label="Name" name="name" :bag="$bag" required><x-ui.input name="name" :id="'name-'.$p->id" :value="$errors->hasBag($bag) ? old('name') : $p->name" :bag="$bag" required /></x-ui.field>
                                     <x-ui.field label="Brand" name="brand" :bag="$bag"><x-ui.input name="brand" :id="'brand-'.$p->id" :value="$errors->hasBag($bag) ? old('brand') : $p->brand" :bag="$bag" /></x-ui.field>
                                     <x-ui.field label="Category" name="category" :bag="$bag"><x-ui.input name="category" :id="'category-'.$p->id" :value="$errors->hasBag($bag) ? old('category') : $p->category" :bag="$bag" /></x-ui.field>

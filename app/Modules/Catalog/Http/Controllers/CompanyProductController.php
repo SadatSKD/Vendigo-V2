@@ -5,6 +5,7 @@ namespace App\Modules\Catalog\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Modules\Catalog\Services\CatalogNotifier;
+use App\Modules\Catalog\Services\CloudinaryUploader;
 use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CompanyProductController extends Controller
 {
-    public function __construct(private CatalogNotifier $notifier, private AuditLogger $audit) {}
+    public function __construct(private CatalogNotifier $notifier, private AuditLogger $audit, private CloudinaryUploader $uploader) {}
 
     public function index(): View
     {
@@ -33,6 +34,7 @@ class CompanyProductController extends Controller
         $this->authorize('create', Product::class);
 
         $data = $request->validateWithBag('product_new', $this->rules($request));
+        $data = $this->withPhoto($request, $data, 'product_new');
         $product = Product::create($data + ['is_active' => true]); // distributor_id is filled from the logged-in company
 
         $this->audit->log('product.created', $product, ['name' => $product->name, 'price' => (string) $product->unit_price]);
@@ -59,6 +61,7 @@ class CompanyProductController extends Controller
             }
         }
 
+        $data = $this->withPhoto($request, $data, $bag);
         $before = $product->only(['name', 'unit_price', 'is_active']);
         $product->fill(collect($data)->except(['confirm_hide'])->all());
         $product->save();
@@ -67,6 +70,24 @@ class CompanyProductController extends Controller
         $this->notifier->productChanged($product);
 
         return redirect()->route('company.products.index')->with('status', "{$product->name} saved.");
+    }
+
+    /** Uploads the optional photo to Cloudinary and puts its id in the data; no file means the old photo stays. */
+    private function withPhoto(Request $request, array $data, string $bag): array
+    {
+        unset($data['image']);
+        if (! $request->hasFile('image')) {
+            return $data;
+        }
+
+        try {
+            $data['image_path'] = $this->uploader->upload($request->file('image'));
+        } catch (\Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['image' => $this->uploader->configured() ? 'The photo could not be uploaded. Try again.' : 'Photo upload is not set up yet (Cloudinary keys missing).'])->errorBag($bag);
+        }
+
+        return $data;
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -78,6 +99,7 @@ class CompanyProductController extends Controller
             'category' => ['nullable', 'string', 'max:60'],
             'sku' => ['nullable', 'string', 'max:60', Rule::unique('products', 'sku')->where('distributor_id', $request->user()->companyId())->ignore($product?->id)],
             'unit_price' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ];
     }
 }
