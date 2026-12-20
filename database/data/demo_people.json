@@ -1,0 +1,27 @@
+{
+  "_readme": "Demo people for the admin panel. Loaded by DemoAdminDataSeeder. All demo logins use the password 'password' (dev only). 'users' are regular accounts (applicants, fault reporters). 'companies' are extra replenishers beyond PRAN and Akij (pending ones appear under Approvals). 'operators' belong to PRAN or Akij and are assigned the listed machines; they log in on the Operator tab with their user_code.",
+  "users": [
+    { "key": "nadia", "name": "Nadia Rahman", "email": "nadia@vendigo.test", "phone": "01711000001" },
+    { "key": "tanvir", "name": "Tanvir Hasan", "email": "tanvir@vendigo.test", "phone": "01711000002" },
+    { "key": "farhana", "name": "Farhana Akter", "email": "farhana@vendigo.test", "phone": "01711000003" },
+    { "key": "imran", "name": "Imran Khan", "email": "imran@vendigo.test", "phone": "01711000004" },
+    { "key": "sumaiya", "name": "Sumaiya Islam", "email": "sumaiya@vendigo.test", "phone": "01711000005" },
+    { "key": "rakib", "name": "Rakib Chowdhury", "email": "rakib@vendigo.test", "phone": "01711000006" },
+    { "key": "mehzabin", "name": "Mehzabin Noor", "email": "mehzabin@vendigo.test", "phone": "01711000007" },
+    { "key": "shuvo", "name": "Shuvo Ahmed", "email": "shuvo@vendigo.test", "phone": "01711000008" }
+  ],
+  "companies": [
+    { "key": "bengal", "company_name": "Bengal Beverages Ltd", "brand": "Bengal Fresh", "owner_name": "Kamal Hossain", "owner_email": "bengal@vendigo.test", "status": "pending", "trade_license_no": "TL-2026-4471", "tin": "345678901234", "address": "Tejgaon Industrial Area, Dhaka 1208", "phone": "01911000001", "days_ago": 2 },
+    { "key": "freshbite", "company_name": "FreshBite Snacks Co.", "brand": "FreshBite", "owner_name": "Laila Karim", "owner_email": "freshbite@vendigo.test", "status": "pending", "trade_license_no": "TL-2026-5120", "tin": "456789012345", "address": "Banani, Dhaka 1213", "phone": "01911000002", "days_ago": 1 },
+    { "key": "dhakadairy", "company_name": "Dhaka Dairy Products", "brand": "DD Dairy", "owner_name": "Mizanur Rahman", "owner_email": "dhakadairy@vendigo.test", "status": "pending", "trade_license_no": "TL-2026-5388", "tin": "567890123456", "address": "Mirpur DOHS, Dhaka 1216", "phone": "01911000003", "days_ago": 0 },
+    { "key": "quickmunch", "company_name": "QuickMunch Traders", "brand": "QuickMunch", "owner_name": "Arif Chowdhury", "owner_email": "quickmunch@vendigo.test", "status": "rejected", "review_note": "Trade licence number could not be verified.", "trade_license_no": "TL-0000-0000", "tin": "111111111111", "address": "Motijheel, Dhaka 1000", "phone": "01911000004", "days_ago": 12 },
+    { "key": "sunrise", "company_name": "Sunrise Foods Bangladesh", "brand": "Sunrise", "owner_name": "Nasrin Sultana", "owner_email": "sunrise@vendigo.test", "status": "suspended", "review_note": "Suspended after repeated unpaid renewals.", "trade_license_no": "TL-2025-9912", "tin": "678901234567", "address": "Uttara Sector 7, Dhaka 1230", "phone": "01911000005", "days_ago": 90 }
+  ],
+  "operators": [
+    { "name": "Rahim Uddin", "email": "rahim@vendigo.test", "phone": "01811000001", "user_code": "rahim4821", "company": "pran", "machines": ["VND-0001", "VND-0002", "VND-0005", "VND-0008"] },
+    { "name": "Karim Mia", "email": "karim@vendigo.test", "phone": "01811000002", "user_code": "karim3057", "company": "pran", "machines": ["VND-0011", "VND-0012", "VND-0014", "VND-0019"] },
+    { "name": "Jamal Hossain", "email": "jamal@vendigo.test", "phone": "01811000003", "user_code": "jamal7712", "company": "pran", "machines": ["VND-0022", "VND-0024", "VND-0027"] },
+    { "name": "Shakil Ahmed", "email": "shakil@vendigo.test", "phone": "01811000004", "user_code": "shakil1946", "company": "akij", "machines": ["VND-0003", "VND-0004", "VND-0009", "VND-0010", "VND-0013"] },
+    { "name": "Mamun Sarker", "email": "mamun@vendigo.test", "phone": "01811000005", "user_code": "mamun6203", "company": "akij", "machines": ["VND-0015", "VND-0018", "VND-0020", "VND-0023", "VND-0025", "VND-0028"] }
+  ]
+}

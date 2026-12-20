@@ -1,0 +1,50 @@
+{
+  "_readme": "Demo products, stock and sales rates for the demo machines. Loaded by DemoMachinesSeeder after demo_machines.json. 'layout' gives the 8 slots of every machine and which product (index into the company's product list) each holds. In 'machines', 'stock' is the current quantity of each slot in layout order (capacity is always 10; low stock means 3 or fewer), and 'sales_per_day' is the average number of sales the seeder generates for each of the last 30 days. Sales rows are generated deterministically (same numbers for everyone) because thousands of rows do not belong in JSON. Machines not listed here (the pool) have no slots.",
+  "capacity": 10,
+  "layout": [
+    { "slot": "A1", "product": 0 }, { "slot": "A2", "product": 1 }, { "slot": "A3", "product": 2 }, { "slot": "A4", "product": 3 },
+    { "slot": "B1", "product": 4 }, { "slot": "B2", "product": 5 }, { "slot": "B3", "product": 0 }, { "slot": "B4", "product": 3 }
+  ],
+  "products": {
+    "pran": [
+      { "sku": "PRN-FRT", "name": "Frooto Mango Drink 250ml", "brand": "PRAN", "category": "Drinks", "price": 25 },
+      { "sku": "PRN-POT", "name": "Potata Crackers", "brand": "PRAN", "category": "Snacks", "price": 20 },
+      { "sku": "PRN-CHS", "name": "Chocolate Cream Biscuit", "brand": "PRAN", "category": "Biscuits", "price": 30 },
+      { "sku": "PRN-WTR", "name": "Drinking Water 500ml", "brand": "PRAN", "category": "Water", "price": 15 },
+      { "sku": "PRN-JCE", "name": "Litchi Juice 250ml", "brand": "PRAN", "category": "Drinks", "price": 30 },
+      { "sku": "PRN-NDL", "name": "Instant Noodles Cup", "brand": "PRAN", "category": "Snacks", "price": 50 }
+    ],
+    "akij": [
+      { "sku": "AKJ-ENR", "name": "Energy Drink 250ml", "brand": "Akij", "category": "Drinks", "price": 60 },
+      { "sku": "AKJ-WTR", "name": "Mineral Water 500ml", "brand": "Akij", "category": "Water", "price": 20 },
+      { "sku": "AKJ-CHP", "name": "Cheese Puff", "brand": "Akij", "category": "Snacks", "price": 25 },
+      { "sku": "AKJ-NUT", "name": "Nutty Cookies", "brand": "Akij", "category": "Biscuits", "price": 35 },
+      { "sku": "AKJ-COL", "name": "Cola 250ml", "brand": "Akij", "category": "Drinks", "price": 30 },
+      { "sku": "AKJ-MLK", "name": "Flavoured Milk 200ml", "brand": "Akij", "category": "Dairy", "price": 40 }
+    ]
+  },
+  "machines": {
+    "VND-0001": { "stock": [8, 6, 9, 7, 10, 5, 8, 6], "sales_per_day": 28 },
+    "VND-0002": { "stock": [2, 6, 1, 7, 9, 5, 3, 8], "sales_per_day": 22 },
+    "VND-0003": { "stock": [9, 8, 6, 10, 7, 9, 5, 8], "sales_per_day": 14 },
+    "VND-0004": { "stock": [0, 0, 0, 0, 0, 0, 0, 0], "sales_per_day": 18 },
+    "VND-0005": { "stock": [7, 9, 10, 6, 8, 8, 5, 9], "sales_per_day": 16 },
+    "VND-0008": { "stock": [10, 7, 6, 9, 8, 7, 9, 6], "sales_per_day": 30 },
+    "VND-0009": { "stock": [6, 8, 9, 7, 10, 6, 8, 7], "sales_per_day": 26 },
+    "VND-0010": { "stock": [1, 5, 3, 8, 9, 2, 6, 7], "sales_per_day": 20 },
+    "VND-0011": { "stock": [8, 9, 7, 6, 8, 10, 7, 9], "sales_per_day": 12 },
+    "VND-0012": { "stock": [9, 7, 8, 10, 6, 7, 9, 8], "sales_per_day": 19 },
+    "VND-0013": { "stock": [7, 6, 9, 8, 10, 9, 6, 7], "sales_per_day": 17 },
+    "VND-0014": { "stock": [0, 0, 0, 0, 0, 0, 0, 0], "sales_per_day": 21 },
+    "VND-0015": { "stock": [8, 10, 7, 9, 6, 8, 9, 5], "sales_per_day": 15 },
+    "VND-0018": { "stock": [10, 10, 10, 10, 10, 10, 10, 10], "sales_per_day": 0 },
+    "VND-0019": { "stock": [6, 9, 8, 7, 9, 10, 6, 8], "sales_per_day": 24 },
+    "VND-0020": { "stock": [3, 7, 2, 9, 6, 8, 1, 10], "sales_per_day": 13 },
+    "VND-0022": { "stock": [4, 3, 6, 5, 2, 7, 4, 6], "sales_per_day": 8 },
+    "VND-0023": { "stock": [9, 8, 10, 7, 9, 6, 8, 10], "sales_per_day": 11 },
+    "VND-0024": { "stock": [7, 10, 6, 9, 8, 7, 10, 6], "sales_per_day": 18 },
+    "VND-0025": { "stock": [8, 6, 9, 10, 7, 9, 6, 8], "sales_per_day": 23 },
+    "VND-0027": { "stock": [10, 8, 9, 6, 7, 9, 8, 10], "sales_per_day": 9 },
+    "VND-0028": { "stock": [6, 9, 7, 8, 10, 6, 9, 7], "sales_per_day": 12 }
+  }
+}

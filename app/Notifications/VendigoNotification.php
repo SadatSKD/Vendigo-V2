@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Notifications;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/**
+ * The one notification class for everything. `type` is a dotted key (machine.low_stock),
+ * `data` must contain at least `title` and `body`, optionally `url`.
+ */
+class VendigoNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public string $type, public array $data, public bool $email = false) {}
+
+    public function via(object $notifiable): array
+    {
+        return $this->email ? ['database', 'broadcast', 'mail'] : ['database', 'broadcast'];
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return ['type' => $this->type] + $this->data;
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $mail = (new MailMessage)->subject($this->data['title'] ?? 'Vendigo notification')
+            ->line($this->data['body'] ?? '');
+
+        if (! empty($this->data['url'])) {
+            $mail->action('Open in Vendigo', $this->data['url']);
+        }
+
+        return $mail;
+    }
+}
