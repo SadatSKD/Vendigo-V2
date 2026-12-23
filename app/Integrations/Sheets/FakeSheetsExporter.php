@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /** Writes a CSV to the public disk and returns its URL (run `php artisan storage:link` once). */
 class FakeSheetsExporter implements SheetsExporter
 {
-    public function export(string $title, array $rows): string
+    public function export(string $title, array $rows, ?string $shareWithEmail = null): string
     {
         $path = 'exports/'.Str::slug($title).'-'.now()->format('Ymd-His').'-'.Str::lower(Str::random(4)).'.csv';
 

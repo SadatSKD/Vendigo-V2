@@ -1,21 +1,121 @@
-{{-- M4-3 Activity log (company) · Member 4 · Sadman. List built by the skeleton; add filters and export. --}}
-<x-app-layout title="Activity log" :crumbs="['Activity log']">
-    <x-ui.page-header eyebrow="M4-3" title="Activity log" subtitle="What happened in your company account." />
 
-    @if ($logs->isEmpty())
-        <x-ui.empty-state icon="scroll" title="Nothing logged yet" message="Actions on your machines and account are recorded here." />
-    @else
-        <x-ui.table>
-            <x-slot:head><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></x-slot:head>
-            @foreach ($logs as $log)
-                <tr>
-                    <td data-label="When" class="whitespace-nowrap text-sm text-muted">{{ $log->created_at->format('d M, H:i') }}<p class="text-xs text-subtle">{{ $log->created_at->diffForHumans() }}</p></td>
-                    <td data-label="Who"><b>{{ $log->user?->name ?? 'System' }}</b></td>
-                    <td data-label="Action"><code class="rounded bg-surface-2 px-2 py-1 text-xs text-brand">{{ $log->action }}</code></td>
-                    <td data-label="Details" class="max-w-xs text-xs text-muted">@foreach ((array) $log->meta as $k => $v)<span class="mr-2 inline-block"><span class="text-subtle">{{ $k }}:</span> {{ is_scalar($v) ? $v : json_encode($v) }}</span>@endforeach</td>
-                </tr>
-            @endforeach
-        </x-ui.table>
-        <div class="mt-4">{{ $logs->links() }}</div>
-    @endif
+<x-app-layout title="Activity log" :crumbs="['Activity log']">
+
+    <x-ui.page-header
+        eyebrow="M4-3"
+        title="Company activity log"
+        subtitle="Read-only activity for your company. Platform and other-company events are hidden."
+    />
+
+    {{-- Search and filters --}}
+    <form method="GET" class="mb-4 grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-3">
+
+        <input
+            name="q"
+            value="{{ request('q') }}"
+            placeholder="Search action"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            name="user"
+            value="{{ request('user') }}"
+            placeholder="User name"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            name="action"
+            value="{{ request('action') }}"
+            placeholder="Exact action type"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            name="subject"
+            value="{{ request('subject') }}"
+            placeholder="Subject / ID"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            type="date"
+            name="from"
+            value="{{ request('from') }}"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <div class="flex gap-2">
+            <input
+                type="date"
+                name="to"
+                value="{{ request('to') }}"
+                class="min-w-0 flex-1 rounded-lg border border-line bg-surface p-2 text-sm"
+            >
+
+            <button type="submit" class="rounded-lg bg-brand px-4 text-white">
+                Filter
+            </button>
+        </div>
+
+    </form>
+
+    {{-- Activity log table --}}
+    <x-ui.table>
+
+        <x-slot:head>
+            <tr>
+                <th>When</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Subject</th>
+                <th>IP / Details</th>
+            </tr>
+        </x-slot:head>
+
+        @forelse ($logs as $log)
+            <tr>
+                <td>
+                    {{ $log->created_at->format('d M Y H:i:s') }}
+                </td>
+
+                <td>
+                    {{ $log->user?->name ?? 'System' }}
+                </td>
+
+                <td>
+                    <code>{{ $log->action }}</code>
+                </td>
+
+                <td>
+                    {{ class_basename($log->subject_type ?? '') }}
+                    #{{ $log->subject_id ?? '—' }}
+                </td>
+
+                <td class="text-xs">
+                    {{ $log->ip ?? '—' }}
+
+                    <details class="mt-1">
+                        <summary class="cursor-pointer text-brand">
+                            Details
+                        </summary>
+
+                        <pre class="mt-2 max-w-sm overflow-auto whitespace-pre-wrap rounded bg-surface-2 p-2">{{ json_encode($log->meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                    </details>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="5" class="p-6 text-center text-muted">
+                    No activity found.
+                </td>
+            </tr>
+        @endforelse
+
+    </x-ui.table>
+
+    <div class="mt-4">
+        {{ $logs->links() }}
+    </div>
+
 </x-app-layout>

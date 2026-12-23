@@ -14,7 +14,7 @@
                 @elseif ($company->status === \App\Enums\DistributorStatus::Suspended)
                     Your company is suspended. Contact Vendigo to restore access.
                 @else
-                    We will email you as soon as a decision is made. Machine, stock and operator tools unlock once you are approved.
+                    We will email you as soon as a decision is made. Machine, stock and Operator tools unlock once you are approved.
                 @endif
             </p>
         @else

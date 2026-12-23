@@ -12,7 +12,7 @@
         <p class="text-sm text-muted">Operator: {{ $task->operator?->name ?? 'Unassigned' }} · Scheduled: {{ $task->scheduled_for?->format('d M Y') ?? 'Not scheduled' }} · Source: {{ $task->source->label() }}</p>
         @if($area !== 'operator' && $pending)
             <form method="POST" action="{{ route($prefix.'.assign', $task) }}" class="mt-3 flex flex-wrap items-end gap-3">@csrf
-                <label class="text-sm">Operator<select name="operator_id" required class="mt-1 block rounded-xl border border-line bg-surface p-2 text-fg"><option value="">Choose operator</option>@foreach($operators as $o)<option value="{{ $o->id }}" @selected(old('operator_id', $task->operator_id) == $o->id)>{{ $o->name }}</option>@endforeach</select></label>
+                <label class="text-sm">Operator<select name="operator_id" required class="mt-1 block rounded-xl border border-line bg-surface p-2 text-fg"><option value="">Choose Operator</option>@foreach($operators as $o)<option value="{{ $o->id }}" @selected(old('operator_id', $task->operator_id) == $o->id)>{{ $o->name }}</option>@endforeach</select></label>
                 <label class="text-sm">Scheduled date<input type="date" name="scheduled_for" required value="{{ old('scheduled_for', $task->scheduled_for?->format('Y-m-d') ?? today()->toDateString()) }}" class="mt-1 block rounded-xl border border-line bg-surface p-2 text-fg"></label>
                 <button class="rounded-xl bg-brand px-4 py-2 font-bold text-brand-ink">{{ $task->operator_id ? 'REASSIGN' : 'ASSIGN TASK' }}</button>
             </form>

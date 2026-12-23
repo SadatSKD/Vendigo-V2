@@ -2,7 +2,7 @@
 <x-app-layout title="Operators" :crumbs="['Operators']">
     <x-ui.page-header eyebrow="M1-4" title="Operators" subtitle="The people who restock and repair your machines." />
 
-    <x-ui.card class="mb-6" title="Add an operator" subtitle="We create their ID (first name + 4 digits) and email them a link to choose a password.">
+    <x-ui.card class="mb-6" title="Add an Operator" subtitle="We create their ID (first name + 4 digits) and email them a link to choose a password.">
         <form method="POST" action="{{ route('company.operators.store') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
             @csrf
             <x-ui.field label="Full name" name="name"><x-ui.input name="name" :value="old('name')" required /></x-ui.field>
@@ -13,7 +13,7 @@
     </x-ui.card>
 
     @if ($operators->isEmpty())
-        <x-ui.empty-state icon="users" title="No operators yet" message="Add your first operator above." />
+        <x-ui.empty-state icon="users" title="No Operators yet" message="Add your first Operator above." />
     @else
         <x-ui.table>
             <x-slot:head><tr><th>Operator</th><th>Sign-in ID</th><th>Contact</th><th>Machines</th><th>Status</th><th>Actions</th></tr></x-slot:head>

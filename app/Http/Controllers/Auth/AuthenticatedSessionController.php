@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use App\Services\AuditLogger;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -29,8 +30,10 @@ class AuthenticatedSessionController extends Controller
         return redirect()->intended(route($user->homeRoute(), absolute: false));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, AuditLogger $audit): RedirectResponse
     {
+        $user = $request->user();
+        if ($user) $audit->log('auth.logout', $user);
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

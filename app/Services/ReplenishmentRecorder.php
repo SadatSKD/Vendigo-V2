@@ -10,6 +10,7 @@ use App\Models\Replenishment;
 use App\Models\RestockTask;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Finishes a restock task: records the replenishment, raises stock through StockService, completes the task.
@@ -24,6 +25,10 @@ class ReplenishmentRecorder
     public function record(RestockTask $task, array $items, User $operator): Replenishment
     {
         return DB::transaction(function () use ($task, $items, $operator) {
+            if (Replenishment::where('restock_task_id', $task->id)->exists()) {
+                throw ValidationException::withMessages(['task' => 'This restock task already has a completed history entry.']);
+            }
+
             $replenishment = Replenishment::create([
                 'restock_task_id' => $task->id,
                 'machine_id' => $task->machine_id,

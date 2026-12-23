@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Services\AuditLogger;
 
 /** M3-3 Sales data entry (manual and CSV) · owner: Member 3 · Sadat. Company and admin share this controller. */
 class CompanySalesImportController extends Controller
@@ -48,24 +49,28 @@ class CompanySalesImportController extends Controller
         return response()->streamDownload(fn () => print SalesImporter::template(), 'vendigo-sales-template.csv', ['Content-Type' => 'text/csv']);
     }
 
-    public function upload(Request $request, SalesImporter $importer): RedirectResponse
+    public function upload(Request $request, SalesImporter $importer, AuditLogger $audit): RedirectResponse
     {
         $company = $this->companyId();
         $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
 
         $batch = $importer->import($request->file('file')->getRealPath(), $request->file('file')->getClientOriginalName(), $request->user(), $company, $request->boolean('all_or_nothing'));
 
+        $audit->log('sales.imported', $batch, ['rows_total' => $batch->rows_total, 'rows_ok' => $batch->rows_ok, 'rows_failed' => $batch->rows_failed]);
+
         $msg = "Imported {$batch->rows_ok} of {$batch->rows_total} rows".($batch->rows_failed ? " · {$batch->rows_failed} failed (see the error report)" : '').'.';
 
         return redirect()->route($this->prefix().'.sales.import')->with($batch->rows_failed ? 'warning' : 'success', $msg)->with('batch', $batch->id);
     }
 
-    public function store(Request $request, SalesImporter $importer): RedirectResponse
+    public function store(Request $request, SalesImporter $importer, AuditLogger $audit): RedirectResponse
     {
         $company = $this->companyId();
         $in = $request->validate(['machine_code' => ['required', 'string'], 'product' => ['required', 'string'], 'quantity' => ['required'], 'unit_price' => ['nullable'], 'sold_at' => ['required']]);
 
         [$sale, $error] = $importer->manual($in, $company);
+
+        if ($sale) $audit->log('sale.recorded', $sale, ['quantity' => $sale->quantity, 'total' => $sale->total]);
 
         return $sale
             ? back()->with('success', 'Sale recorded.')

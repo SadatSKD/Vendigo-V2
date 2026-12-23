@@ -1,22 +1,130 @@
-{{-- M4-2 Restock history · Member 4 · Sadman. List built by the skeleton; add the per-visit detail page, filters and export. --}}
-<x-app-layout title="Restock history" :crumbs="['Restock history']">
-    <x-ui.page-header eyebrow="M4-2" title="Restock history" subtitle="Every visit an operator has made to refill a machine." />
 
+<x-app-layout title="Restock history" :crumbs="['Restock history']">
+
+    <x-ui.page-header
+        eyebrow="M4-2"
+        title="Restock history"
+        subtitle="Completed restock visits and item-level stock changes"
+    >
+        <x-ui.button
+            :href="route('company.replenishments.csv', request()->query())"
+            variant="secondary"
+            icon="download"
+        >
+            Download filtered CSV
+        </x-ui.button>
+    </x-ui.page-header>
+
+    {{-- Search and filters --}}
+    <form method="GET" class="mb-4 grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-4">
+
+        <input
+            name="machine"
+            value="{{ request('machine') }}"
+            placeholder="Machine name or code"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            name="person"
+            value="{{ request('person') }}"
+            placeholder="Operator"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            type="date"
+            name="from"
+            value="{{ request('from') }}"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <div class="flex gap-2">
+            <input
+                type="date"
+                name="to"
+                value="{{ request('to') }}"
+                class="min-w-0 flex-1 rounded-lg border border-line bg-surface p-2 text-sm"
+            >
+
+            <button
+                type="submit"
+                class="rounded-lg bg-brand px-3 text-white"
+            >
+                Filter
+            </button>
+        </div>
+
+    </form>
+
+    {{-- Replenishment history --}}
     @if ($visits->isEmpty())
-        <x-ui.empty-state icon="history" title="No visits yet" message="Completed restock visits are listed here." />
+
+        <x-ui.empty-state
+            icon="history"
+            title="No visits found"
+            message="Change your filters or complete a restock task."
+        />
+
     @else
+
         <x-ui.table>
-            <x-slot:head><tr><th>When</th><th>Machine</th><th>Operator</th><th class="text-right">Slots refilled</th><th class="text-right">Units added</th></tr></x-slot:head>
-            @foreach ($visits as $v)
+
+            <x-slot:head>
                 <tr>
-                    <td data-label="When" class="text-sm text-muted">{{ $v->performed_at->format('d M Y, H:i') }}<p class="text-xs text-subtle">{{ $v->performed_at->diffForHumans() }}</p></td>
-                    <td data-label="Machine"><b>{{ $v->machine->name }}</b><p class="text-xs text-subtle">{{ $v->machine->code }}</p></td>
-                    <td data-label="Operator">{{ $v->operator?->name ?? '—' }}</td>
-                    <td data-label="Slots refilled" class="text-right">{{ $v->items_count }}</td>
-                    <td data-label="Units added" class="text-right font-bold">{{ $v->units_added }}</td>
+                    <th>When</th>
+                    <th>Machine</th>
+                    <th>Operator</th>
+                    <th>Slots</th>
+                    <th>Units added</th>
+                    <th>Details</th>
                 </tr>
+            </x-slot:head>
+
+            @foreach ($visits as $v)
+
+                <tr>
+                    <td>
+                        {{ $v->performed_at->format('d M Y, H:i') }}
+                    </td>
+
+                    <td>
+                        <b>{{ $v->machine?->name }}</b>
+                        <p class="text-xs text-muted">
+                            {{ $v->machine?->code }}
+                        </p>
+                    </td>
+
+                    <td>
+                        {{ $v->operator?->name ?? '—' }}
+                    </td>
+
+                    <td>
+                        {{ $v->items_count }}
+                    </td>
+
+                    <td class="font-bold">
+                        {{ $v->units_added }}
+                    </td>
+
+                    <td>
+                        <a
+                            class="text-brand underline"
+                            href="{{ route('company.replenishments.show', $v) }}"
+                        >
+                            Details
+                        </a>
+                    </td>
+                </tr>
+
             @endforeach
+
         </x-ui.table>
-        <div class="mt-4">{{ $visits->links() }}</div>
+
+        <div class="mt-4">
+            {{ $visits->links() }}
+        </div>
+
     @endif
+
 </x-app-layout>

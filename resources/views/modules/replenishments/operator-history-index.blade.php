@@ -1,18 +1,1 @@
-{{-- M4-2 History (operator) · Member 4 · Sadman. List built by the skeleton; add the per-visit detail. --}}
-<x-app-layout title="History" :crumbs="['History']">
-    <x-ui.page-header eyebrow="M4-2" title="History" subtitle="Machines you have refilled." />
-
-    @if ($visits->isEmpty())
-        <x-ui.empty-state icon="history" title="No visits yet" message="Visits you complete are listed here." />
-    @else
-        <div class="space-y-3">
-            @foreach ($visits as $v)
-                <div class="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
-                    <span class="min-w-0"><b class="block truncate">{{ $v->machine->name }}</b><span class="text-xs text-subtle">{{ $v->machine->code }} · {{ $v->performed_at->format('d M Y, H:i') }}</span></span>
-                    <span class="shrink-0 text-right"><b class="text-lg">{{ $v->units_added }}</b><span class="block text-xs text-muted">units · {{ $v->items_count }} slots</span></span>
-                </div>
-            @endforeach
-        </div>
-        <div class="mt-4">{{ $visits->links() }}</div>
-    @endif
-</x-app-layout>
+<x-app-layout title="History" :crumbs="['History']"><x-ui.page-header eyebrow="M4-2" title="My restock history" subtitle="Completed machine visits assigned to you."/><form method="GET" class="mb-4 flex flex-wrap gap-2"><input name="machine" value="{{ request('machine') }}" placeholder="Machine name or code" class="rounded-lg border border-line bg-surface p-2 text-sm"><input type="date" name="from" value="{{ request('from') }}" class="rounded-lg border border-line bg-surface p-2 text-sm"><input type="date" name="to" value="{{ request('to') }}" class="rounded-lg border border-line bg-surface p-2 text-sm"><button class="rounded-lg bg-brand px-4 text-white">Filter</button></form>@forelse($visits as $v)<a href="{{ route('operator.history.show',$v) }}" class="mb-3 flex items-center justify-between rounded-xl border border-line bg-surface p-4"><span><b>{{ $v->machine?->name }}</b><span class="block text-xs text-muted">{{ $v->machine?->code }} · {{ $v->performed_at->format('d M Y, H:i') }}</span></span><b>{{ $v->units_added }} units <span class="text-brand">→</span></b></a>@empty<x-ui.empty-state icon="history" title="No visits yet" message="Your completed restocks will appear here."/>@endforelse<div class="mt-4">{{ $visits->links() }}</div></x-app-layout>

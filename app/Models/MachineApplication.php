@@ -28,6 +28,16 @@ class MachineApplication extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updated(function (self $application) {
+            $changes = $application->getChanges();
+            if (array_key_exists('status', $changes)) {
+                app(\App\Services\AuditLogger::class)->log('application.decision', $application, ['before' => ['status' => $application->getOriginal('status')], 'after' => ['status' => $changes['status']], 'reviewed_by' => $application->reviewed_by]);
+            }
+        });
+    }
+
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(User::class, 'applicant_user_id');

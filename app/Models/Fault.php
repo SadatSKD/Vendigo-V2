@@ -42,6 +42,16 @@ class Fault extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updated(function (self $fault) {
+            $changes = $fault->getChanges();
+            if (array_key_exists('status', $changes)) {
+                app(\App\Services\AuditLogger::class)->log('fault.status_changed', $fault, ['before' => ['status' => $fault->getOriginal('status')], 'after' => ['status' => $changes['status']]]);
+            }
+        });
+    }
+
     public function machine(): BelongsTo
     {
         return $this->belongsTo(Machine::class);

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Services\AuditLogger;
 
 /**
  * Login by email OR operator ID (user_code), on one of three tabs:
@@ -47,6 +48,7 @@ class LoginRequest extends FormRequest
         // One generic message for unknown account, bad password and wrong tab: no account enumeration.
         if (! $user || ! $user->password || ! Hash::check($this->string('password')->toString(), $user->password) || ! $this->matchesTab($user)) {
             RateLimiter::hit($this->throttleKey());
+            app(AuditLogger::class)->log('auth.login_failed', null, ['login_identifier' => Str::limit($this->string('login')->toString(), 120)]);
 
             throw ValidationException::withMessages(['login' => trans('auth.failed')]);
         }
@@ -59,6 +61,7 @@ class LoginRequest extends FormRequest
         }
 
         Auth::login($user, $this->boolean('remember'));
+        app(AuditLogger::class)->log('auth.login', $user, ['role' => $user->role->value]);
 
         RateLimiter::clear($this->throttleKey());
     }

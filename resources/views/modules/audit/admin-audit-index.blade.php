@@ -1,28 +1,149 @@
-{{-- M4-3 Audit log · Member 4 · Sadman. Read-only list built by the skeleton; add the detail view, date range and export. --}}
+
 <x-app-layout title="Audit log" :crumbs="['Audit log']">
-    <x-ui.page-header eyebrow="M4-3" title="Audit log" subtitle="Who did what, across the whole platform." />
 
-    <x-ui.filter-bar>
-        <x-ui.input name="q" :value="request('q')" placeholder="Search action, e.g. fault" icon="search" />
-        <x-ui.select name="area" :options="$areas" :selected="request('area')" placeholder="Any area" />
-        <x-ui.select name="company" :options="$companyOptions" :selected="request('company')" placeholder="Any company" />
-    </x-ui.filter-bar>
+    <x-ui.page-header
+        eyebrow="M4-3"
+        title="Activity audit log"
+        subtitle="Platform-wide, append-only activity. Entries cannot be edited or deleted."
+    />
 
-    @if ($logs->isEmpty())
-        <x-ui.empty-state icon="scroll" title="No entries match" message="Try different filters." />
-    @else
-        <x-ui.table>
-            <x-slot:head><tr><th>When</th><th>Who</th><th>Action</th><th>Company</th><th>Details</th></tr></x-slot:head>
-            @foreach ($logs as $log)
-                <tr>
-                    <td data-label="When" class="whitespace-nowrap text-sm text-muted">{{ $log->created_at->format('d M, H:i') }}<p class="text-xs text-subtle">{{ $log->created_at->diffForHumans() }}</p></td>
-                    <td data-label="Who"><b>{{ $log->user?->name ?? 'System' }}</b>@if ($log->user)<p class="text-xs text-subtle">{{ $log->user->role->label() }}</p>@endif</td>
-                    <td data-label="Action"><code class="rounded bg-surface-2 px-2 py-1 text-xs text-brand">{{ $log->action }}</code></td>
-                    <td data-label="Company">{{ $log->distributor?->brand ?: $log->distributor?->company_name ?: '—' }}</td>
-                    <td data-label="Details" class="max-w-xs text-xs text-muted">@foreach ((array) $log->meta as $k => $v)<span class="mr-2 inline-block"><span class="text-subtle">{{ $k }}:</span> {{ is_scalar($v) ? $v : json_encode($v) }}</span>@endforeach</td>
-                </tr>
+    {{-- Search and filters --}}
+    <form method="GET" class="mb-4 grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-3 lg:grid-cols-6">
+
+        <input
+            name="q"
+            value="{{ request('q') }}"
+            placeholder="Search action"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <input
+            name="user"
+            value="{{ request('user') }}"
+            placeholder="User name"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <select name="action" class="rounded-lg border border-line bg-surface p-2 text-sm">
+            <option value="">Any action</option>
+
+            @foreach ($areas as $a)
+                <option value="{{ $a }}" @selected(request('action') === $a)>
+                    {{ $a }}
+                </option>
             @endforeach
-        </x-ui.table>
-        <div class="mt-4">{{ $logs->links() }}</div>
-    @endif
+        </select>
+
+        <select name="company" class="rounded-lg border border-line bg-surface p-2 text-sm">
+            <option value="">Any company</option>
+
+            @foreach ($companyOptions as $id => $n)
+                <option value="{{ $id }}" @selected(request('company') == $id)>
+                    {{ $n }}
+                </option>
+            @endforeach
+        </select>
+
+        <input
+            name="subject"
+            value="{{ request('subject') }}"
+            placeholder="Subject / ID"
+            class="rounded-lg border border-line bg-surface p-2 text-sm"
+        >
+
+        <div class="flex gap-1">
+            <input
+                type="date"
+                name="from"
+                value="{{ request('from') }}"
+                class="w-1/2 rounded-lg border border-line bg-surface p-2 text-xs"
+            >
+
+            <input
+                type="date"
+                name="to"
+                value="{{ request('to') }}"
+                class="w-1/2 rounded-lg border border-line bg-surface p-2 text-xs"
+            >
+        </div>
+
+        <button
+            type="submit"
+            class="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
+        >
+            Apply filters
+        </button>
+
+        <a href="{{ route('admin.audit.index') }}" class="px-3 py-2 text-sm underline">
+            Reset
+        </a>
+
+    </form>
+
+    {{-- Audit log table --}}
+    <x-ui.table>
+
+        <x-slot:head>
+            <tr>
+                <th>When</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Subject</th>
+                <th>Company</th>
+                <th>IP / Details</th>
+            </tr>
+        </x-slot:head>
+
+        @forelse ($logs as $log)
+            <tr>
+                <td class="whitespace-nowrap text-sm">
+                    {{ $log->created_at->format('d M Y H:i:s') }}
+                </td>
+
+                <td>
+                    {{ $log->user?->name ?? 'System' }}
+                    <p class="text-xs text-muted">
+                        {{ $log->user?->role?->label() }}
+                    </p>
+                </td>
+
+                <td>
+                    <code>{{ $log->action }}</code>
+                </td>
+
+                <td class="text-xs">
+                    {{ class_basename($log->subject_type ?? '') }}
+                    #{{ $log->subject_id ?? '—' }}
+                </td>
+
+                <td>
+                    {{ $log->distributor?->brand ?: ($log->distributor?->company_name ?? 'Platform') }}
+                </td>
+
+                <td class="text-xs">
+                    {{ $log->ip ?? '—' }}
+
+                    <details class="mt-1">
+                        <summary class="cursor-pointer text-brand">
+                            View before / after
+                        </summary>
+
+                        <pre class="mt-2 max-w-sm overflow-auto whitespace-pre-wrap rounded bg-surface-2 p-2">{{ json_encode($log->meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                    </details>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="6" class="p-6 text-center text-muted">
+                    No audit events match.
+                </td>
+            </tr>
+        @endforelse
+
+    </x-ui.table>
+
+    <div class="mt-4">
+        {{ $logs->links() }}
+    </div>
+
 </x-app-layout>

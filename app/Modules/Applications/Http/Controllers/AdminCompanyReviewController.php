@@ -32,6 +32,7 @@ class AdminCompanyReviewController extends Controller
 
         $data = $request->validate(['note' => [in_array($action, ['reject', 'suspend']) ? 'required' : 'nullable', 'string', 'max:500']]);
 
+        $previousStatus = $company->status;
         if (! in_array($company->status, $from, true)) {
             throw ValidationException::withMessages(['note' => "A {$company->status->value} company cannot be {$word}."]);
         }
@@ -40,7 +41,7 @@ class AdminCompanyReviewController extends Controller
             'status' => $to, 'reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'review_note' => $data['note'] ?? null,
         ])->save();
 
-        $audit->log("company.{$word}", $company, array_filter(['note' => $data['note'] ?? null]));
+        $audit->log($previousStatus === DistributorStatus::Suspended && $to === DistributorStatus::Approved ? 'company.reinstated' : "company.{$word}", $company, array_filter(['note' => $data['note'] ?? null, 'before_status' => $previousStatus->value, 'after_status' => $to->value]));
 
         $notify->send($company->owner, "company.{$word}", [
             'title' => match ($to) {

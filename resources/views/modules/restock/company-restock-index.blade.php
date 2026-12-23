@@ -1,6 +1,6 @@
 {{-- M3-2 Restock · Member 3 · Sadat. Lists built by the skeleton; add "create task", assignment and the operator flow. --}}
 <x-app-layout title="Restock" :crumbs="['Restock']">
-    <x-ui.page-header eyebrow="M3-2" title="Restock" subtitle="Low-stock notices and the tasks your operators work through." />
+    <x-ui.page-header eyebrow="M3-2" title="Restock" subtitle="Low-stock notices and the tasks your Operators work through." />
 
     <h2 class="vnd-heading mb-3 text-xl">Open notices <span class="text-muted">({{ $notices->count() }})</span></h2>
     @if ($notices->isEmpty())

@@ -37,7 +37,8 @@ return [
         'offline_after_hours' => 6,       // no machine report for this long => offline
         'application_fee' => 500,         // BDT
         'renewal_fee' => 1000,            // BDT
-        'authority_months' => 12,         // length of a machine authority
+        'authority_period_days' => 360, // length of a machine authority
+        'authority_months' => 12,         // legacy fallback for existing installations
         'renewal_reminder_days' => [30, 7],
     ],
 

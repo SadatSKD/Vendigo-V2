@@ -1,22 +1,127 @@
-{{-- M4-4 Exports · Member 4 · Sadman. History list built by the skeleton; add "new export" (CSV and Google Sheets via the SheetsExporter seam). --}}
-<x-app-layout title="Exports" :crumbs="['Settings', 'Exports']">
-    <x-ui.page-header eyebrow="M4-4" title="Exports" subtitle="Data exports requested by admins and companies." />
 
-    @if ($exports->isEmpty())
-        <x-ui.empty-state icon="download" title="No exports yet" message="Exports appear here once someone requests one." />
-    @else
+<x-app-layout title="Exports" :crumbs="['Settings', 'Exports']">
+
+    <x-ui.page-header
+        eyebrow="M4-4"
+        title="Data exports"
+        subtitle="Download CSV or create a Google Sheet. Admin exports cover platform-wide data."
+    />
+
+    {{-- Create export --}}
+    <x-ui.card>
+        <form
+            method="POST"
+            action="{{ route('admin.exports.create') }}"
+            class="flex flex-wrap items-end gap-3"
+        >
+            @csrf
+
+            <label class="text-sm">
+                Dataset
+                <select
+                    name="dataset"
+                    class="mt-1 block rounded-lg border border-line bg-surface p-2"
+                    required
+                >
+                    <option value="machines">Machines</option>
+                    <option value="stock">Stock</option>
+                    <option value="sales">Sales</option>
+                    <option value="faults">Faults</option>
+                </select>
+            </label>
+
+            <label class="text-sm">
+                Format
+                <select
+                    name="format"
+                    class="mt-1 block rounded-lg border border-line bg-surface p-2"
+                    required
+                >
+                    <option value="csv">CSV download</option>
+                    <option value="sheets">Google Sheets</option>
+                </select>
+            </label>
+
+            <button
+                type="submit"
+                class="rounded-xl bg-brand px-5 py-2.5 font-semibold text-white"
+            >
+                Create export
+            </button>
+        </form>
+    </x-ui.card>
+
+    {{-- Export history --}}
+    <div class="mt-4">
         <x-ui.table>
-            <x-slot:head><tr><th>Requested</th><th>By</th><th>Company</th><th>Dataset</th><th>Format</th><th>Status</th></tr></x-slot:head>
-            @foreach ($exports as $e)
+
+            <x-slot:head>
                 <tr>
-                    <td data-label="Requested" class="text-sm text-muted">{{ $e->created_at->format('d M Y') }}<p class="text-xs text-subtle">{{ $e->created_at->diffForHumans() }}</p></td>
-                    <td data-label="By"><b>{{ $e->user?->name }}</b></td>
-                    <td data-label="Company">{{ $e->distributor?->brand ?: $e->distributor?->company_name ?: 'Vendigo (all)' }}</td>
-                    <td data-label="Dataset" class="capitalize">{{ $e->dataset }}</td>
-                    <td data-label="Format"><x-ui.badge :status="$e->format" /></td>
-                    <td data-label="Status"><x-ui.badge :status="$e->status" dot /></td>
+                    <th>Requested</th>
+                    <th>By</th>
+                    <th>Company scope</th>
+                    <th>Dataset</th>
+                    <th>Format</th>
+                    <th>Status / link</th>
                 </tr>
-            @endforeach
+            </x-slot:head>
+
+            @forelse ($exports as $e)
+                <tr>
+                    <td>
+                        {{ $e->created_at->format('d M Y H:i') }}
+                    </td>
+
+                    <td>
+                        {{ $e->user?->name ?? '—' }}
+                    </td>
+
+                    <td>
+                        {{ $e->distributor?->brand ?: ($e->distributor?->company_name ?? 'Platform-wide') }}
+                    </td>
+
+                    <td class="capitalize">
+                        {{ $e->dataset }}
+                    </td>
+
+                    <td>
+                        {{ $e->format?->label() ?? '—' }}
+                    </td>
+
+                    <td>
+                        @if ($e->sheet_url)
+                            <a
+                                class="text-brand underline"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href="{{ $e->sheet_url }}"
+                            >
+                                Open sheet
+                            </a>
+
+                        @elseif ($e->file_path)
+                            <a
+                                class="text-brand underline"
+                                href="{{ route('admin.exports.download', $e) }}"
+                            >
+                                Download CSV
+                            </a>
+
+                        @else
+                            {{ $e->status?->label() ?? 'Processing' }}
+                        @endif
+                    </td>
+                </tr>
+
+            @empty
+                <tr>
+                    <td colspan="6" class="p-5 text-center text-muted">
+                        No exports yet.
+                    </td>
+                </tr>
+            @endforelse
+
         </x-ui.table>
-    @endif
+    </div>
+
 </x-app-layout>

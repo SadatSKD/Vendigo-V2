@@ -1,17 +1,2 @@
-{{-- M4-4 Settings (company) · Member 4 · Sadman. Read-only view built by the skeleton; turn it into an edit form (SettingsService::set). --}}
-<x-app-layout title="Settings" :crumbs="['Settings']">
-    <x-ui.page-header eyebrow="M4-4" title="Settings" subtitle="Values for your machines. Anything you do not change follows the Vendigo default.">
-        <x-ui.button :href="route('company.exports.index')" variant="secondary" icon="download">Data export</x-ui.button>
-    </x-ui.page-header>
-
-    <x-ui.table>
-        <x-slot:head><tr><th>Setting</th><th class="text-right">Your value</th><th>Vendigo default</th></tr></x-slot:head>
-        @foreach ($rows as $r)
-            <tr>
-                <td data-label="Setting"><b>{{ $r['label'] }}</b><p class="max-w-sm text-xs text-subtle">{{ $r['help'] }}</p></td>
-                <td data-label="Your value" class="text-right"><b class="text-lg">{{ number_format($r['value']) }}</b> <span class="text-xs text-muted">{{ $r['unit'] }}</span>@if ($r['value'] != $r['default'])<p class="text-xs text-brand">customised</p>@endif</td>
-                <td data-label="Vendigo default" class="text-sm text-muted">{{ number_format($r['default']) }}</td>
-            </tr>
-        @endforeach
-    </x-ui.table>
-</x-app-layout>
+<x-app-layout title="Company settings" :crumbs="['Settings']"><x-ui.page-header eyebrow="M4-4" title="Company settings" subtitle="Business details and defaults for your company's machines."><x-ui.button :href="route('company.exports.index')" variant="secondary" icon="download">Data export</x-ui.button></x-ui.page-header>
+<form method="POST" action="{{ route('company.settings.update') }}" class="space-y-4">@csrf @method('PUT')<x-ui.card><h2 class="mb-3 font-bold">Business information</h2><div class="grid gap-3 sm:grid-cols-2">@foreach(['company_name'=>'Business name','brand'=>'Brand','address'=>'Address','phone'=>'Phone','email'=>'Email','trade_license_no'=>'Trade license number','tin'=>'TIN'] as $k=>$label)<label class="text-sm">{{ $label }}<input name="{{ $k }}" value="{{ old($k,$company->$k) }}" class="mt-1 w-full rounded-xl border border-line bg-surface p-2.5" {{ $k==='company_name'?'required':'' }}></label>@endforeach</div></x-ui.card><x-ui.card><h2 class="mb-3 font-bold">Operational defaults</h2><div class="grid gap-3 sm:grid-cols-2">@foreach($rows as $r)<label class="text-sm">{{ $r['label'] }} ({{ $r['unit'] }})<input type="number" name="{{ $r['key'] }}" min="{{ $r['key']==='offline_after_hours'?1:0 }}" value="{{ old($r['key'],$r['value']) }}" required class="mt-1 w-full rounded-xl border border-line bg-surface p-2.5"></label>@endforeach</div></x-ui.card>@if($errors->any())<div class="text-sm text-red-600">{{ $errors->first() }}</div>@endif<button class="rounded-xl bg-brand px-5 py-3 font-semibold text-white">Save company settings</button></form></x-app-layout>

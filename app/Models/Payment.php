@@ -37,6 +37,19 @@ class Payment extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (self $payment) {
+            app(\App\Services\AuditLogger::class)->log('payment.created', $payment, ['status' => $payment->status?->value, 'amount' => $payment->amount, 'kind' => $payment->kind?->value]);
+        });
+        static::updated(function (self $payment) {
+            $changes = $payment->getChanges();
+            if (array_key_exists('status', $changes)) {
+                app(\App\Services\AuditLogger::class)->log('payment.status_changed', $payment, ['before' => ['status' => $payment->getOriginal('status')], 'after' => ['status' => $changes['status']]]);
+            }
+        });
+    }
+
     public function payer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'payer_user_id');

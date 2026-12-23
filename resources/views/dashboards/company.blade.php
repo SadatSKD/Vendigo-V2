@@ -24,7 +24,7 @@
                     <p class="border-t border-line px-5 py-6 text-sm text-muted">All your machines look healthy.</p>
                 @endforelse
             </x-ui.card>
-            <x-ui.card title="Restock work" subtitle="Open tasks for your operators" :flush="true">
+            <x-ui.card title="Restock work" subtitle="Open tasks for your Operators" :flush="true">
                 @forelse ($tasks as $t)
                     <div class="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm">
                         <span class="min-w-0"><b class="block truncate">{{ $t->machine->name }}</b><span class="text-xs text-subtle">{{ $t->operator?->name ?? 'Unassigned' }} · {{ $t->scheduled_for?->format('d M') }}</span></span>

@@ -9,5 +9,5 @@ interface SheetsExporter
      * @param  list<list<scalar|null>>  $rows  first row = headers
      * @return string URL where the sheet (or file) can be opened
      */
-    public function export(string $title, array $rows): string;
+    public function export(string $title, array $rows, ?string $shareWithEmail = null): string;
 }

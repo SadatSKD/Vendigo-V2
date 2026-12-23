@@ -214,7 +214,8 @@ class TaskManagementController extends Controller
                 $payload[] = ['slot_id' => $slot->id, 'qty_added' => (int) $qty];
             }
             // Existing recorder writes replenishment history and changes stock through StockService.
-            $recorder->record($task, $payload, $request->user());
+            $assignedOperator = User::whereKey($task->operator_id)->where('distributor_id', $task->distributor_id)->where('role', 'operator')->firstOrFail();
+            $recorder->record($task, $payload, $assignedOperator);
             $status->refresh($machine->refresh());
             $owner = $machine->distributor?->owner;
             if ($owner) {

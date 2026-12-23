@@ -127,7 +127,7 @@ class MachineInventory
                 'status' => $feeWaived ? AllocationStatus::Active : AllocationStatus::PendingPayment,
                 'fee_waived' => $feeWaived,
                 'starts_at' => $feeWaived ? now() : null,
-                'valid_until' => $feeWaived ? now()->addMonths($this->authorityMonths($company)) : null,
+                'valid_until' => $feeWaived ? now()->addDays($this->authorityDays($company)) : null,
             ]);
 
             $machine->forceFill([
@@ -227,9 +227,10 @@ class MachineInventory
         }
     }
 
-    private function authorityMonths(Distributor $company): int
+    private function authorityDays(Distributor $company): int
     {
-        return max(1, (int) $this->settings->get('authority_months', $company->id, 12));
+        $days = $this->settings->get('authority_period_days', $company->id);
+        return max(1, (int) ($days ?? ((int) $this->settings->get('authority_months', $company->id, 12) * 30)));
     }
 
     private function snapshot(Machine $machine): array
