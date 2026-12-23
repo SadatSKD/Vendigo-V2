@@ -28,13 +28,13 @@ Please skim this table first. If you disagree with a decision, change it **now**
 | C4 | "A normal user owns machines" (sketch) | — | Storyline: user becomes a distributor once approved | **Users never own machines.** They have a "My applications" page. Ownership/stock/sales pages exist only for distributors. |
 | C5 | Who creates employees | Administrator creates employees | Distributor creates operators; operators cannot self-register | **Distributor creates operators.** ID = `firstname` + 4 random digits, emailed on button click. |
 | C6 | Operator vs Distributor sign-up | Same register page | Sign-in page has User / Distributor / Operator options | Sign-in page has **three tabs**. *Operator tab = login only* (no sign-up). |
-| C7 | "Nodemailer API" (sketch) | SendGrid | Nodemailer is a **Node.js** library; our stack is Laravel | Use **Laravel Mail** over **SendGrid SMTP**. Same effect, one provider. |
+| C7 | "Nodemailer API" (sketch) | Mailtrap | Nodemailer is a **Node.js** library; our stack is Laravel | Use **Laravel Mail** over **Mailtrap Email API**. Same effect, one provider. |
 | C8 | Who assigns / closes faults | Operator assigns and closes | Operators fix small faults; Vendigo fixes hardware faults; anyone can report by QR | Distributor (or operator) handles **minor** faults. **Hardware** faults are escalated to Vendigo admin. Reporter may be a **guest** (QR). See M1-3. |
 | C9 | Sales visibility | Operators see sales | "People see products and prices, not sales" | Public sees **products + prices + in-stock yes/no** only. Sales are visible to the owning distributor and admin. |
 | C10 | Machine "Notice" button (sketch) | not covered | Owner presses it → operator notified live | New feature **Restock Notice** (M3-2). Also auto-created from low stock. |
 | C11 | Real-time buying + simulator | not covered | sketch p.4 | New **SIM** requirements (§7). Skeleton owner builds the base. |
 | C12 | Scale | "5–50 machines per operator" | "all over the country", many pins | Demo scale: **~20–40 machines, 2–3 companies**. No performance claims beyond that. |
-| C13 | "Twilio SendGrid" | one API | storyline lists *Twilio SendGrid* for M2 | **SendGrid only.** (Twilio SMS is not used.) Payment (SSLCommerz) is M2's second API. |
+| C13 | "Twilio SendGrid" | one API | storyline lists *Twilio SendGrid* for M2 | **Replaced by the Mailtrap Email API.** (Twilio SMS is not used.) Payment (SSLCommerz) is M2's second API. |
 | C14 | Distributor's own warehouse stock (sketch: "distributor stock updates") | — | — | **Out of scope.** The restock task's "collected" step stands in for it. |
 
 ---
@@ -184,11 +184,11 @@ Format: **ID — Name** · Actor · What it does · *Acceptance (testable)*.
 *Acceptance: set last report 25 h ago → machine shows Offline within a minute and one notification is sent (not repeated every minute); a purchase flips Normal → Needs Restocking live on the open dashboard without refresh.*
 
 **M2-3 Notifications** · all logged-in
-- `NotificationService::send()` creates an **in-app** notification (Laravel database channel + broadcast) and optionally an **email** (SendGrid SMTP, queued).
+- `NotificationService::send()` creates an **in-app** notification (Laravel database channel + broadcast) and optionally an **email** (Mailtrap Email API, queued).
 - Types: low stock, offline, fault reported/assigned/escalated, restock notice, application decision, payment received, renewal reminder, suspension, operator invite (invite itself is a direct mail from M1-4).
 - Bell with unread count (live), inbox page with read/unread, mark read / mark all read.
 - User-level email on/off per type (optional if time).
-*Acceptance: bell count increments without refresh; email appears in SendGrid activity/ mail log; failed email does not break the request (queued + retried).*
+*Acceptance: bell count increments without refresh; email appears in Mailtrap activity/ mail log; failed email does not break the request (queued + retried).*
 
 **M2-4 Authority renewal and suspension** · Distributor, Admin, system
 - Each allocation has `valid_until` (period from platform setting, default 365 days).
@@ -267,7 +267,7 @@ Format: **ID — Name** · Actor · What it does · *Acceptance (testable)*.
 | API | Owner | Used in | Purpose |
 |---|---|---|---|
 | Google Maps JS | M1 (picker) · skeleton (preview) | M1-1, S-2, M3-1 | Pick/store location; show pins |
-| SendGrid (SMTP) + SSLCommerz | M2 | M2-3, M2-1, M2-4 | Email notifications; online payment |
+| Mailtrap (SMTP) + SSLCommerz | M2 | M2-3, M2-1, M2-4 | Email notifications; online payment |
 | Google Directions | M3 | M3-1, M3-2 | Route to a machine / "Navigate" |
 | Google Sheets | M4 | M4-4 | Export to a Google Sheet |
 

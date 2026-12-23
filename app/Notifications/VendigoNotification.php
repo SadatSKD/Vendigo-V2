@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Notifications\Channels\SendGridChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,9 +22,7 @@ class VendigoNotification extends Notification implements ShouldQueue
         $channels = ['database', 'broadcast'];
 
         if ($this->email && filled($notifiable->email)) {
-            $channels[] = config('services.sendgrid.notification_driver') === 'sendgrid'
-                ? SendGridChannel::class
-                : 'mail';
+            $channels[] = 'mail'; // delivered by MAIL_MAILER (mailtrap-sdk = Mailtrap Email API)
         }
 
         return $channels;

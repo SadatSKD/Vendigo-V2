@@ -7,11 +7,9 @@ use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
 use App\Models\User;
-use App\Notifications\Channels\SendGridChannel;
 use App\Notifications\VendigoNotification;
 use App\Services\MachineStatusService;
 use App\Services\NotificationService;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
@@ -46,7 +44,6 @@ test('module 3 inbox is private and can mark messages read or unread', function 
 });
 
 test('critical notifications request database, broadcast and email; other notifications stay in app', function () {
-    config(['services.sendgrid.notification_driver' => 'sendgrid']);
     Notification::fake();
     $user = User::factory()->create();
     $service = app(NotificationService::class);
@@ -55,11 +52,11 @@ test('critical notifications request database, broadcast and email; other notifi
         $service->send($user, $type, ['title' => 'Alert', 'body' => 'Check machine']);
         Notification::assertSentTo($user, VendigoNotification::class, fn ($n, $channels) =>
             $n->type === $type && $n->email && in_array('database', $channels, true) &&
-            in_array('broadcast', $channels, true) && in_array(SendGridChannel::class, $channels, true));
+            in_array('broadcast', $channels, true) && in_array('mail', $channels, true));
     }
     $service->send($user, 'fault.reported', ['title' => 'Report', 'body' => 'New report']);
     Notification::assertSentTo($user, VendigoNotification::class, fn ($n, $channels) =>
-        $n->type === 'fault.reported' && ! $n->email && ! in_array(SendGridChannel::class, $channels, true));
+        $n->type === 'fault.reported' && ! $n->email && ! in_array('mail', $channels, true));
 });
 
 test('low stock transition requests email once, not on every refresh', function () {
@@ -108,18 +105,11 @@ test('assigning a minor fault sends the assigned operator an email notification'
     Notification::assertSentTo($operator, VendigoNotification::class, fn ($n) => $n->type === 'fault.assigned' && $n->email);
 });
 
-test('sendgrid channel posts correct bearer authenticated email request without real network use', function () {
-    config(['services.sendgrid.key' => 'test-only-key', 'services.sendgrid.sandbox' => false,
-        'mail.from.address' => 'verified@example.test', 'mail.from.name' => 'Vendigo']);
-    Http::preventStrayRequests();
-    Http::fake(['https://api.sendgrid.com/v3/mail/send' => Http::response('', 202)]);
-    $user = User::factory()->create();
+test('email notifications can be delivered through the Mailtrap Email API', function () {
+    config(['mail.default' => 'mailtrap-sdk', 'services.mailtrap-sdk.apiKey' => 'test-only-key',
+        'services.mailtrap-sdk.host' => 'sandbox.api.mailtrap.io', 'services.mailtrap-sdk.sandboxId' => 1]);
 
-    app(SendGridChannel::class)->send($user, new VendigoNotification('machine.offline', ['title' => 'Machine offline', 'body' => 'Check VND-0001.'], true));
+    $transport = app('mail.manager')->mailer()->getSymfonyTransport();
 
-    Http::assertSent(fn ($request) => $request->url() === 'https://api.sendgrid.com/v3/mail/send' &&
-        $request->hasHeader('Authorization', 'Bearer test-only-key') &&
-        $request['personalizations'][0]['to'][0]['email'] === $user->email &&
-        $request['from']['email'] === 'verified@example.test' &&
-        $request['subject'] === 'Machine offline');
+    expect($transport::class)->toContain('Mailtrap');
 });

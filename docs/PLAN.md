@@ -22,7 +22,7 @@
 | # | Member | ID | Features | External API | Folders you own |
 |---|---|---|---|---|---|
 | 1 | Eeshan Ehsanur Rahman | 23101212 | M1-1 Machine inventory, location & allocation · M1-2 Stock entry · M1-3 Fault reporting (QR) & escalation · M1-4 Company & operator management | **Google Maps** | `Machines`, `Stock`, `Faults`, `Company` |
-| 2 | Syed Mehbub Monjur | 22301033 | M2-1 Application, approval & payment · M2-2 Machine status / low-stock / offline · M2-3 Notifications · M2-4 Authority renewal & suspension | **SendGrid + SSLCommerz** | `Applications`, `Status`, `Notifications`, `Authority` |
+| 2 | Syed Mehbub Monjur | 22301033 | M2-1 Application, approval & payment · M2-2 Machine status / low-stock / offline · M2-3 Notifications · M2-4 Authority renewal & suspension | **Mailtrap + SSLCommerz** | `Applications`, `Status`, `Notifications`, `Authority` |
 | 3 | Sadat Hossain | 22201314 | M3-1 Public machine finder · M3-2 Restock tasks & operator mobile page · M3-3 Sales data entry · M3-4 Analytics | **Google Directions** | `Finder`, `Restock`, `Sales`, `Analytics` |
 | 4 | Sadman Kawsar Fardin | 22299039 | M4-1 Product catalog & slots · M4-2 Replenishment history · M4-3 Audit log · M4-4 Settings & export · **+ simulator polish (SIM-3/6)** | **Google Sheets** | `Catalog`, `Replenishments`, `Audit`, `Settings`, `simulator/` UI |
 | ★ | Skeleton owner (you) | — | S-1 … S-7, SIM-1/2/4/5/7 base | Google Maps (preview) | everything in SKELETON.md §18 |
@@ -59,7 +59,7 @@
 
 **P0b — what members do while the skeleton is being built**
 - Install tools: PHP 8.2+, Composer, Node 20+, MySQL 8, Git; read the 3 docs.
-- **Create your API account/keys** (own keys, local `.env` only): M1 Google Maps key; M2 SendGrid API key (+ verified sender) and SSLCommerz sandbox account; M3 Google Directions (same Cloud project as Maps is fine; enable the Directions API); M4 Google Cloud service account for Sheets.
+- **Create your API account/keys** (own keys, local `.env` only): M1 Google Maps key; M2 Mailtrap API token and SSLCommerz sandbox account; M3 Google Directions (same Cloud project as Maps is fine; enable the Directions API); M4 Google Cloud service account for Sheets.
 - Sketch **wireframes** (paper or Figma, phone first) for each of your four pages; post in chat.
 - Write your feature's **test list** from REQUIREMENTS acceptance bullets.
 - Read-only task: study the schema in SKELETON §6 and note any column you think is missing → raise **now**, not in week 3.
@@ -85,7 +85,7 @@ Each list is ordered. **Core first** = what other people need soonest. Tick item
 - [ ] M1-1 Admin machine create/edit with **Google Maps location picker** (`<x-map.location-picker>`); auto code; save lat/lng; retire machine.
 - [ ] M1-1 Admin machines list (filters lifecycle/owner), "My machines" page for distributor, **allocation** form.
 - [ ] M1-4 **Distributor registration form** → pending company (hand-off to M2-1's approval inbox).
-- [ ] M1-4 Operators page: list, **Add operator**, `OperatorIdGenerator` check, **Send invite** (SendGrid via `MAIL_MAILER`), signed set-password page, deactivate/reactivate.
+- [ ] M1-4 Operators page: list, **Add operator**, `OperatorIdGenerator` check, **Send invite** (Mailtrap via `MAIL_MAILER`), signed set-password page, deactivate/reactivate.
 
 **Complete (P2)**
 - [ ] M1-2 Manual stock form (slots of a machine), stock history, validation; machine-token **stock API** (replace the 501 stub), token regenerate in M1-1.
@@ -99,14 +99,14 @@ Each list is ordered. **Core first** = what other people need soonest. Tick item
 
 ---
 
-### Member 2 — Applications, payment, status, notifications, renewal (SendGrid + SSLCommerz)
+### Member 2 — Applications, payment, status, notifications, renewal (Mailtrap + SSLCommerz)
 
 **Provides to others (most depended-on person — do these first):** `MachineStatusService` real logic, `NotificationService`, `PaymentGateway`, offline detection.
 **Needs from others:** machines (M1-1) to apply for; settings (M4-4) for N hours/fees (skeleton `SettingsService` default is enough to start).
 
 **Core first (P1)**
 - [ ] M2-2 `MachineStatusService` real rules (REQUIREMENTS §5) with unit tests on every branch and threshold resolution.
-- [ ] M2-3 `NotificationService` full: DB + broadcast + queued SendGrid email; bell with live unread count; inbox page, mark read.
+- [ ] M2-3 `NotificationService` full: DB + broadcast + queued Mailtrap email; bell with live unread count; inbox page, mark read.
 - [ ] M2-2 Status dashboard with filters + live update; `machines:detect-offline` scheduler (one notification per transition).
 - [ ] M2-1 Application form (map pick of an available machine), "My applications" with live status.
 

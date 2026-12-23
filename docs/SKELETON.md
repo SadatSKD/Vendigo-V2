@@ -36,7 +36,7 @@
 â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
                 â”‚ Eloquent
               MySQL 8
-   External: Google Maps Â· Google Directions Â· SendGrid SMTP Â· SSLCommerz Â· Google Sheets
+   External: Google Maps Â· Google Directions Â· Mailtrap Email API Â· SSLCommerz Â· Google Sheets
 ```
 
 Five local processes. `composer dev` starts them all (Â§5).
@@ -53,7 +53,7 @@ Five local processes. `composer dev` starts them all (Â§5).
 | DB / ORM | MySQL 8.0 / Eloquent |
 | Real-time | `laravel/reverb` + `laravel-echo` + `pusher-js` |
 | Queue / cache / session | `database` driver (no Redis needed) |
-| Mail | Laravel Mail â†’ **SendGrid SMTP** (`smtp.sendgrid.net:587`, user `apikey`) |
+| Mail | Laravel Mail â†’ **Mailtrap Email API** (`MAIL_MAILER=mailtrap-sdk`) |
 | Payments | SSLCommerz sandbox via Laravel `Http` client (no third-party wrapper) |
 | Maps / Directions | Google Maps JS API (+ Directions service) |
 | Sheets | `google/apiclient` |
@@ -161,8 +161,8 @@ BROADCAST_CONNECTION=reverb  REVERB_APP_ID= REVERB_APP_KEY= REVERB_APP_SECRET= R
 # driver switches: fake | real
 MAPS_KEY=                 # needed for the map itself
 DIRECTIONS_DRIVER=fake
-MAIL_MAILER=log           # log | smtp (SendGrid)
-SENDGRID_API_KEY=
+MAIL_MAILER=log           # log | mailtrap-sdk
+MAILTRAP_API_KEY=
 PAYMENT_DRIVER=fake       # fake | sslcommerz
 SSLCOMMERZ_STORE_ID=  SSLCOMMERZ_STORE_PASSWORD=  SSLCOMMERZ_SANDBOX=true
 SHEETS_DRIVER=fake        # fake | google
@@ -308,7 +308,7 @@ Call-order rule when something changes stock: **StockService â†’ MachineSta
 |---|---|---|---|
 | Maps | (client-side) `<x-map.*>` | none â€” needs `MAPS_KEY`; a plain Leaflet fallback is **not** used | skeleton (preview) / M1 (picker) |
 | Directions | `DirectionsProvider::route(origin, dest): Route` (distance, duration, polyline, steps) + `deepLink(dest): url` | returns a straight line + fake ETA | **M3** |
-| Mail | Laravel Mail (`MAIL_MAILER=log` writes emails to log) | log mailer | **M2** (SendGrid SMTP) |
+| Mail | Laravel Mail (`MAIL_MAILER=log` writes emails to log) | log mailer | **M2** (Mailtrap Email API) |
 | Payment | `PaymentGateway` | redirects to `/pay/fake/{tran}` page with "Pay / Fail" buttons | **M2** (SSLCommerz sandbox) |
 | Sheets | `SheetsExporter::export(string $title, array $rows): string` (returns URL) | writes CSV to storage and returns its URL | **M4** |
 
@@ -451,7 +451,7 @@ Each step ends with a commit to `main`. Rough effort: **3â€“5 working days*
 
 ## 19. What the skeleton deliberately does NOT contain
 
-Real feature logic for anything in `app/Modules/*` (only stubs), real Google/SSLCommerz/SendGrid/Sheets drivers, distributor registration form, operator invites, approvals, task generation, CSV import, analytics queries, audit viewer, settings screens, exports, QR printing, fault workflow. Those are the members' features (see PLAN.md).
+Real feature logic for anything in `app/Modules/*` (only stubs), real Google/SSLCommerz/Mailtrap/Sheets drivers, distributor registration form, operator invites, approvals, task generation, CSV import, analytics queries, audit viewer, settings screens, exports, QR printing, fault workflow. Those are the members' features (see PLAN.md).
 
 
 ## Real-time refresh (added after S7)
