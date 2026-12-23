@@ -131,7 +131,7 @@
                         </x-ui.field>
                     </div>
                     <x-ui.field label="Note" name="demo_note">
-                        <x-ui.textarea name="demo_note" rows="3" placeholder="Anything the Operator should know…"></x-ui.textarea>
+                        <x-ui.textarea name="demo_note" rows="3" placeholder="Anything the operator should know…"></x-ui.textarea>
                     </x-ui.field>
                     <label class="inline-flex items-center gap-2.5 text-sm text-muted"><input type="checkbox" class="rounded" checked> Notify me by email</label>
                     <div><x-ui.button type="submit" icon="check">Save machine</x-ui.button></div>

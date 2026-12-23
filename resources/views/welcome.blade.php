@@ -30,7 +30,7 @@
             @foreach ([
                 ['pin', 'Find', 'Every machine on one map, with the products and prices inside.'],
                 ['inbox', 'Apply', 'Request a machine, get approved, pay online and go live.'],
-                ['truck', 'Operate', 'Low stock alerts your Operators can act on, with directions.'],
+                ['truck', 'Operate', 'Low stock alerts your operators can act on, with directions.'],
             ] as [$icon, $title, $text])
                 <li class="rounded-2xl border border-line bg-surface p-6 shadow-card">
                     <span class="grid size-11 place-items-center rounded-xl bg-brand/10 text-brand"><x-ui.icon :name="$icon" :size="5" /></span>

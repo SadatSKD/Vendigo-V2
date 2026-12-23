@@ -127,7 +127,7 @@ class MachineInventory
                 'status' => $feeWaived ? AllocationStatus::Active : AllocationStatus::PendingPayment,
                 'fee_waived' => $feeWaived,
                 'starts_at' => $feeWaived ? now() : null,
-                'valid_until' => $feeWaived ? now()->addDays($this->authorityDays($company)) : null,
+                'valid_until' => $feeWaived ? $this->authorityEnd($company) : null,
             ]);
 
             $machine->forceFill([
@@ -227,10 +227,13 @@ class MachineInventory
         }
     }
 
-    private function authorityDays(Distributor $company): int
+    private function authorityEnd(Distributor $company): \Illuminate\Support\Carbon
     {
         $days = $this->settings->get('authority_period_days', $company->id);
-        return max(1, (int) ($days ?? ((int) $this->settings->get('authority_months', $company->id, 12) * 30)));
+        // An admin-set number of days wins; otherwise the standard calendar months (12).
+        return $days !== null
+            ? now()->addDays(max(1, (int) $days))
+            : now()->addMonths((int) $this->settings->get('authority_months', $company->id, 12));
     }
 
     private function snapshot(Machine $machine): array
