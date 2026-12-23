@@ -7,3 +7,5 @@ public/hot
 storage/logs/*
 storage/framework/*/*
 docs
+
+secrets

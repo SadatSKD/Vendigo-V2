@@ -7,7 +7,8 @@ interface SheetsExporter
 {
     /**
      * @param  list<list<scalar|null>>  $rows  first row = headers
+     * @param  ?string  $sheetUrl  the company's own spreadsheet link (real driver only)
      * @return string URL where the sheet (or file) can be opened
      */
-    public function export(string $title, array $rows, ?string $shareWithEmail = null): string;
+    public function export(string $title, array $rows, ?string $sheetUrl = null): string;
 }
