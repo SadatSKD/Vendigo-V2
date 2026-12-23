@@ -14,6 +14,7 @@ class AutoGenerateRestock extends Command
     public function handle(TaskGenerator $generator): int
     {
         $this->info('Created '.$generator->scan().' new restock task(s).');
+
         return self::SUCCESS;
     }
 }

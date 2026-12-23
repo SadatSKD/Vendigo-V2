@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\ApplicationStatus;
 use App\Enums\DistributorStatus;
 use App\Models\AuditLog;
+use App\Models\Distributor;
 use App\Models\Fault;
 use App\Models\Machine;
 use App\Models\MachineApplication;
-use App\Models\Distributor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 

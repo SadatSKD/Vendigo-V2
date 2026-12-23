@@ -1,8 +1,8 @@
 <?php
 
 use App\Enums\UserStatus;
-use App\Models\Machine;
 use App\Models\Distributor;
+use App\Models\Machine;
 use App\Models\User;
 use App\Notifications\OperatorInvited;
 use Illuminate\Support\Facades\Notification;

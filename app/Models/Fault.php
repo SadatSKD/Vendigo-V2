@@ -7,6 +7,7 @@ use App\Enums\FaultSource;
 use App\Enums\FaultStatus;
 use App\Enums\FaultType;
 use App\Enums\Severity;
+use App\Services\AuditLogger;
 use App\Support\BelongsToDistributor;
 use Database\Factories\FaultFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -47,7 +48,7 @@ class Fault extends Model
         static::updated(function (self $fault) {
             $changes = $fault->getChanges();
             if (array_key_exists('status', $changes)) {
-                app(\App\Services\AuditLogger::class)->log('fault.status_changed', $fault, ['before' => ['status' => $fault->getOriginal('status')], 'after' => ['status' => $changes['status']]]);
+                app(AuditLogger::class)->log('fault.status_changed', $fault, ['before' => ['status' => $fault->getOriginal('status')], 'after' => ['status' => $changes['status']]]);
             }
         });
     }

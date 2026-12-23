@@ -1,9 +1,9 @@
 <?php
 
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use App\Models\RestockTask;
 use App\Models\User;
 
@@ -14,6 +14,7 @@ function m2RestockFixture(int $qty = 3): array
     $machine = Machine::factory()->active($company)->create(['assigned_operator_id' => $operator->id, 'low_stock_threshold' => 3]);
     $product = Product::factory()->create(['distributor_id' => $company->id, 'is_active' => true]);
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'product_id' => $product->id, 'slot_code' => 'A1', 'capacity' => 10, 'current_qty' => $qty, 'low_stock_threshold' => 3]);
+
     return [$company, $operator, $machine, $slot];
 }
 

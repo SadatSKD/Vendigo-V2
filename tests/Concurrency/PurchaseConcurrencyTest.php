@@ -1,9 +1,9 @@
 <?php
 
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;

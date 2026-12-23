@@ -7,11 +7,11 @@ use App\Models\Machine;
 use App\Models\Product;
 use App\Models\SalesImportBatch;
 use App\Modules\Sales\Services\SalesImporter;
+use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use App\Services\AuditLogger;
 
 /** M3-3 Sales data entry (manual and CSV) · owner: Member 3 · Sadat. Company and admin share this controller. */
 class CompanySalesImportController extends Controller
@@ -70,7 +70,9 @@ class CompanySalesImportController extends Controller
 
         [$sale, $error] = $importer->manual($in, $company);
 
-        if ($sale) $audit->log('sale.recorded', $sale, ['quantity' => $sale->quantity, 'total' => $sale->total]);
+        if ($sale) {
+            $audit->log('sale.recorded', $sale, ['quantity' => $sale->quantity, 'total' => $sale->total]);
+        }
 
         return $sale
             ? back()->with('success', 'Sale recorded.')

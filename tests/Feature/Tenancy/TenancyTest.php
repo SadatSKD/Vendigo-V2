@@ -1,7 +1,7 @@
 <?php
 
-use App\Enums\FaultType;
 use App\Enums\DistributorStatus;
+use App\Enums\FaultType;
 use App\Enums\Role;
 use App\Models\Fault;
 use App\Models\Machine;

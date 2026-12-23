@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\AllocationStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Enums\DistributorStatus;
 use App\Models\Machine;
 use App\Models\MachineAllocation;
 use App\Models\User;

@@ -3,10 +3,10 @@
 use App\Enums\OperationalStatus;
 use App\Events\SaleRecorded;
 use App\Events\StockChanged;
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use App\Models\Sale;
 use Illuminate\Support\Facades\Event;
 

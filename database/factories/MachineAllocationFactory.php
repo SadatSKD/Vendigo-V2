@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\AllocationStatus;
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineAllocation;
-use App\Models\Distributor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<MachineAllocation> */

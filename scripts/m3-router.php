@@ -4,7 +4,7 @@ $public = realpath(__DIR__.'/../public');
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
 $file = realpath($public.$path);
 
-if ($file && str_starts_with($file, $public.'/') && is_file($file) && !str_ends_with($file, '.php')) {
+if ($file && str_starts_with($file, $public.'/') && is_file($file) && ! str_ends_with($file, '.php')) {
     return false;
 }
 

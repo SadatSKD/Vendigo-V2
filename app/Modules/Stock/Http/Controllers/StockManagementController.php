@@ -6,7 +6,7 @@ use App\Enums\StockSource;
 use App\Exceptions\StockOutOfRange;
 use App\Http\Controllers\Controller;
 use App\Models\Machine;
-use App\Models\StockEntry;
+use App\Models\User;
 use App\Modules\Stock\Http\Requests\UpdateStockRequest;
 use App\Services\AuditLogger;
 use App\Services\SettingsService;
@@ -28,6 +28,7 @@ class StockManagementController extends Controller
         if ($request->user()->isOperator()) {
             $query->where('assigned_operator_id', $request->user()->id);
         }
+
         return $query;
     }
 
@@ -38,6 +39,7 @@ class StockManagementController extends Controller
         $machines = $this->machines($request)->when($filters['q'] ?? null, function ($q, $term) {
             $q->where(fn ($q) => $q->where('code', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%'));
         })->with('slots:id,machine_id,slot_code,current_qty,capacity')->withCount('slots')->orderBy('code')->paginate(20)->withQueryString();
+
         return view('modules.stock.management-index', ['machines' => $machines, 'area' => $this->area($request)]);
     }
 
@@ -60,7 +62,7 @@ class StockManagementController extends Controller
         $thresholds = $slots->mapWithKeys(fn ($slot) => [$slot->id => $settings->lowStockThreshold($slot, $machine)]);
         // The company picks which of its operators gets the restock notice (shown only on the company page).
         $operators = $request->user()->isDistributor()
-            ? \App\Models\User::where('role', 'operator')->where('status', 'active')->where('distributor_id', $machine->distributor_id)->orderBy('name')->get(['id', 'name', 'user_code'])
+            ? User::where('role', 'operator')->where('status', 'active')->where('distributor_id', $machine->distributor_id)->orderBy('name')->get(['id', 'name', 'user_code'])
             : collect();
 
         return view('modules.stock.management-show', compact('machine', 'slots', 'entries', 'thresholds', 'operators') + ['area' => $this->area($request)]);
@@ -82,6 +84,7 @@ class StockManagementController extends Controller
         } catch (StockOutOfRange $e) {
             throw ValidationException::withMessages(['quantity' => 'Quantity must be between zero and slot capacity.']);
         }
+
         return redirect()->route($this->area($request).'.stock.show', $machine)->with('status', 'Stock updated successfully.');
     }
 

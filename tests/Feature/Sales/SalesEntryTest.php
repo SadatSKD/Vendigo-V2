@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\SaleSource;
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\Product;
-use App\Models\Distributor;
 use App\Models\Sale;
 use App\Models\SalesImportBatch;
 use App\Models\User;

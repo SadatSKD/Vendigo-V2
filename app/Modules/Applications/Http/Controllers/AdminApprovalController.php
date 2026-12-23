@@ -5,8 +5,8 @@ namespace App\Modules\Applications\Http\Controllers;
 use App\Enums\ApplicationStatus;
 use App\Enums\DistributorStatus;
 use App\Http\Controllers\Controller;
-use App\Models\MachineApplication;
 use App\Models\Distributor;
+use App\Models\MachineApplication;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 

@@ -2,17 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Enums\FaultType;
 use App\Enums\DistributorStatus;
+use App\Enums\FaultType;
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\Distributor;
 use App\Models\Export;
 use App\Models\Fault;
 use App\Models\Machine;
 use App\Models\MachineAllocation;
 use App\Models\MachineApplication;
 use App\Models\Payment;
-use App\Models\Distributor;
 use App\Models\User;
 use App\Services\SettingsService;
 use Illuminate\Database\Seeder;

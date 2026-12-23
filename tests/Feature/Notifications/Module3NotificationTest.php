@@ -50,13 +50,11 @@ test('critical notifications request database, broadcast and email; other notifi
 
     foreach (['machine.needs_restocking', 'machine.out_of_stock', 'machine.offline', 'fault.assigned'] as $type) {
         $service->send($user, $type, ['title' => 'Alert', 'body' => 'Check machine']);
-        Notification::assertSentTo($user, VendigoNotification::class, fn ($n, $channels) =>
-            $n->type === $type && $n->email && in_array('database', $channels, true) &&
+        Notification::assertSentTo($user, VendigoNotification::class, fn ($n, $channels) => $n->type === $type && $n->email && in_array('database', $channels, true) &&
             in_array('broadcast', $channels, true) && in_array('mail', $channels, true));
     }
     $service->send($user, 'fault.reported', ['title' => 'Report', 'body' => 'New report']);
-    Notification::assertSentTo($user, VendigoNotification::class, fn ($n, $channels) =>
-        $n->type === 'fault.reported' && ! $n->email && ! in_array('mail', $channels, true));
+    Notification::assertSentTo($user, VendigoNotification::class, fn ($n, $channels) => $n->type === 'fault.reported' && ! $n->email && ! in_array('mail', $channels, true));
 });
 
 test('low stock transition requests email once, not on every refresh', function () {

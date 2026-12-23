@@ -2,14 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\DistributorStatus;
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Enums\DistributorStatus;
 use App\Enums\Role;
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use App\Models\User;
 use App\Services\MachineStatusService;
 use Illuminate\Database\Seeder;

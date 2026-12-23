@@ -5,15 +5,16 @@ namespace App\Modules\Machines\Actions;
 use App\Enums\AllocationStatus;
 use App\Enums\MachineLifecycle;
 use App\Events\MachineUpdated;
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineAllocation;
-use App\Models\Distributor;
 use App\Modules\Machines\Support\MachineCodeGenerator;
 use App\Services\AuditLogger;
 use App\Services\MachineStatusService;
 use App\Services\NotificationService;
 use App\Services\SettingsService;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -227,9 +228,10 @@ class MachineInventory
         }
     }
 
-    private function authorityEnd(Distributor $company): \Illuminate\Support\Carbon
+    private function authorityEnd(Distributor $company): Carbon
     {
         $days = $this->settings->get('authority_period_days', $company->id);
+
         // An admin-set number of days wins; otherwise the standard calendar months (12).
         return $days !== null
             ? now()->addDays(max(1, (int) $days))

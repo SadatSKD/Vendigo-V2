@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ApplicationStatus;
+use App\Services\AuditLogger;
 use Database\Factories\MachineApplicationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,7 +34,7 @@ class MachineApplication extends Model
         static::updated(function (self $application) {
             $changes = $application->getChanges();
             if (array_key_exists('status', $changes)) {
-                app(\App\Services\AuditLogger::class)->log('application.decision', $application, ['before' => ['status' => $application->getOriginal('status')], 'after' => ['status' => $changes['status']], 'reviewed_by' => $application->reviewed_by]);
+                app(AuditLogger::class)->log('application.decision', $application, ['before' => ['status' => $application->getOriginal('status')], 'after' => ['status' => $changes['status']], 'reviewed_by' => $application->reviewed_by]);
             }
         });
     }

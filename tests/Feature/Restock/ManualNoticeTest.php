@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TaskStatus;
 use App\Events\RestockNoticeCreated;
 use App\Events\TaskUpdated;
 use App\Models\Distributor;
@@ -95,7 +96,7 @@ test('an open task nobody has started follows the machine to the newly chosen op
 test('a task the previous operator already started is not taken away mid-visit', function () {
     [$owner, $rahim, $karim, $machine] = manualNoticeSetup();
     $this->actingAs($owner)->post(route('company.restock.notice', $machine));
-    RestockTask::firstOrFail()->forceFill(['status' => \App\Enums\TaskStatus::InProgress])->save();
+    RestockTask::firstOrFail()->forceFill(['status' => TaskStatus::InProgress])->save();
 
     $this->actingAs($owner)->post(route('company.restock.notice', $machine), ['operator_id' => $karim->id])->assertSessionHas('warning');
 

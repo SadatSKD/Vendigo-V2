@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<MachineSlot> */

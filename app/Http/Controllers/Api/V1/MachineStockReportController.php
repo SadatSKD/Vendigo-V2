@@ -1,5 +1,7 @@
 <?php
+
 namespace App\Http\Controllers\Api\V1;
+
 use App\Enums\StockSource;
 use App\Exceptions\StockOutOfRange;
 use App\Http\Controllers\Controller;
@@ -10,6 +12,7 @@ use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+
 class MachineStockReportController extends Controller
 {
     public function __invoke(Request $request, StockService $stock, MachineStatusService $status, AuditLogger $audit)
@@ -24,7 +27,7 @@ class MachineStockReportController extends Controller
                 // Validate the entire report before any writes.
                 foreach ($data['slots'] as $i => $row) {
                     $slot = $slots->get($row['slot_code']);
-                    if (!$slot || !$slot->product_id || $row['quantity'] > $slot->capacity) {
+                    if (! $slot || ! $slot->product_id || $row['quantity'] > $slot->capacity) {
                         throw ValidationException::withMessages(["slots.$i.quantity" => 'Unknown or empty slot, or quantity exceeds capacity.']);
                     }
                 }
@@ -37,11 +40,13 @@ class MachineStockReportController extends Controller
                 }
                 $status->refresh($machine->refresh());
                 $audit->log('stock.reported', $machine, ['slots' => $entries]);
+
                 return ['code' => $machine->code, 'slots' => $entries, 'reported_at' => $machine->last_reported_at->toIso8601String()];
             });
         } catch (StockOutOfRange $e) {
             throw ValidationException::withMessages(['slots' => 'Stock quantity exceeds slot capacity.']);
         }
+
         return response()->json(['data' => $result]);
     }
 }

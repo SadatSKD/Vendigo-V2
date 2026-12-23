@@ -1,4 +1,5 @@
 <?php
+
 // Member 2: stock entry, original assignment. Shared StockService contract unchanged.
 use App\Modules\Stock\Http\Controllers\StockManagementController;
 use App\Support\Areas;

@@ -3,10 +3,10 @@
 use App\Enums\TaskStatus;
 use App\Events\RestockNoticeCreated;
 use App\Events\TaskUpdated;
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use App\Models\RestockTask;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
@@ -81,7 +81,7 @@ test('an operator cannot open or collect another operator\'s task', function () 
 
 test('one Collect all button marks every item collected and starts the task', function () {
     [$owner, $operator, $machine] = noticeSetup();
-    \App\Models\MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'A2', 'product_id' => $machine->slots()->first()->product_id, 'capacity' => 10, 'current_qty' => 2]);
+    MachineSlot::factory()->create(['machine_id' => $machine->id, 'slot_code' => 'A2', 'product_id' => $machine->slots()->first()->product_id, 'capacity' => 10, 'current_qty' => 2]);
     $this->actingAs($owner)->post(route('company.restock.notice', $machine))->assertRedirect();
     $task = RestockTask::firstOrFail();
     expect($task->items)->toHaveCount(2)->and($task->status)->toBe(TaskStatus::Pending);

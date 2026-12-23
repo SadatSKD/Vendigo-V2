@@ -1,9 +1,9 @@
 <?php
 
+use App\Models\Distributor;
 use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
-use App\Models\Distributor;
 use App\Support\ImageUrl;
 
 test('image values resolve to a file, a URL or a Cloudinary id', function () {

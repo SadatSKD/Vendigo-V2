@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use App\Services\AuditLogger;
 
 /**
  * Login by email OR operator ID (user_code), on one of three tabs:

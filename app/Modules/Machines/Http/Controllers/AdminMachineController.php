@@ -2,12 +2,12 @@
 
 namespace App\Modules\Machines\Http\Controllers;
 
+use App\Enums\DistributorStatus;
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Enums\DistributorStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Machine;
 use App\Models\Distributor;
+use App\Models\Machine;
 use App\Modules\Machines\Actions\MachineInventory;
 use App\Modules\Machines\Actions\OfflineDetector;
 use App\Modules\Machines\Http\Requests\MachineRequest;

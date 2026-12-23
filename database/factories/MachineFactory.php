@@ -4,8 +4,8 @@ namespace Database\Factories;
 
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
-use App\Models\Machine;
 use App\Models\Distributor;
+use App\Models\Machine;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<Machine> */

@@ -7,7 +7,9 @@ use App\Models\Machine;
 use App\Models\MachineSlot;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 
 function catalogCompany(): array
 {
@@ -166,24 +168,24 @@ test('the products and slots pages show the edit forms', function () {
 test('a new product photo is uploaded to Cloudinary and stored as a cld id', function () {
     [$owner] = catalogCompany();
     config(['vendigo.cloudinary' => ['cloud_name' => 'democloud', 'api_key' => 'k', 'api_secret' => 's', 'folder' => 'vendigo/products']]);
-    \Illuminate\Support\Facades\Http::fake(['api.cloudinary.com/*' => \Illuminate\Support\Facades\Http::response(['public_id' => 'vendigo/products/abc123'])]);
+    Http::fake(['api.cloudinary.com/*' => Http::response(['public_id' => 'vendigo/products/abc123'])]);
 
     $this->actingAs($owner)->post(route('company.products.store'), [
-        'name' => 'Photo Cola', 'unit_price' => 20, 'image' => \Illuminate\Http\UploadedFile::fake()->image('cola.png'),
+        'name' => 'Photo Cola', 'unit_price' => 20, 'image' => UploadedFile::fake()->image('cola.png'),
     ])->assertSessionHasNoErrors();
 
     $p = Product::withoutTenancy()->firstWhere('name', 'Photo Cola');
     expect($p->image_path)->toBe('cld:vendigo/products/abc123')->and($p->image_url)->toContain('res.cloudinary.com/democloud/');
-    \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_contains($r->url(), '/v1_1/democloud/image/upload') && ! str_contains((string) $r->body(), '"s"') && $r->hasHeader('Content-Type'));
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/v1_1/democloud/image/upload') && ! str_contains((string) $r->body(), '"s"') && $r->hasHeader('Content-Type'));
 });
 
 test('a failed or unconfigured upload gives a clear error and creates nothing, and non-images are refused', function () {
     [$owner] = catalogCompany();
     config(['vendigo.cloudinary' => ['cloud_name' => null, 'api_key' => null, 'api_secret' => null, 'folder' => 'x']]);
 
-    $this->actingAs($owner)->post(route('company.products.store'), ['name' => 'No Photo Setup', 'unit_price' => 5, 'image' => \Illuminate\Http\UploadedFile::fake()->image('a.png')])
+    $this->actingAs($owner)->post(route('company.products.store'), ['name' => 'No Photo Setup', 'unit_price' => 5, 'image' => UploadedFile::fake()->image('a.png')])
         ->assertSessionHasErrorsIn('product_new', ['image']);
-    $this->actingAs($owner)->post(route('company.products.store'), ['name' => 'Not An Image', 'unit_price' => 5, 'image' => \Illuminate\Http\UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
+    $this->actingAs($owner)->post(route('company.products.store'), ['name' => 'Not An Image', 'unit_price' => 5, 'image' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
         ->assertSessionHasErrorsIn('product_new', ['image']);
 
     expect(Product::withoutTenancy()->whereIn('name', ['No Photo Setup', 'Not An Image'])->count())->toBe(0);
@@ -193,12 +195,12 @@ test('editing a product without a file keeps its photo, and a new file replaces 
     [$owner, $company] = catalogCompany();
     $product = Product::factory()->create(['distributor_id' => $company->id, 'image_path' => 'cld:old/pic']);
     config(['vendigo.cloudinary' => ['cloud_name' => 'democloud', 'api_key' => 'k', 'api_secret' => 's', 'folder' => 'vendigo/products']]);
-    \Illuminate\Support\Facades\Http::fake(['api.cloudinary.com/*' => \Illuminate\Support\Facades\Http::response(['public_id' => 'vendigo/products/new1'])]);
+    Http::fake(['api.cloudinary.com/*' => Http::response(['public_id' => 'vendigo/products/new1'])]);
     $payload = ['name' => $product->name, 'unit_price' => '12', 'is_active' => 1];
 
     $this->actingAs($owner)->patch(route('company.products.update', $product), $payload)->assertSessionHasNoErrors();
     expect($product->fresh()->image_path)->toBe('cld:old/pic');
 
-    $this->actingAs($owner)->patch(route('company.products.update', $product), $payload + ['image' => \Illuminate\Http\UploadedFile::fake()->image('n.jpg')])->assertSessionHasNoErrors();
+    $this->actingAs($owner)->patch(route('company.products.update', $product), $payload + ['image' => UploadedFile::fake()->image('n.jpg')])->assertSessionHasNoErrors();
     expect($product->fresh()->image_path)->toBe('cld:vendigo/products/new1');
 });
