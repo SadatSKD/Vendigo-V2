@@ -58,3 +58,14 @@ test('member2 machine report requires token and is atomic', function () {
     expect($slot->refresh()->current_qty)->toBe(8);
     $this->assertDatabaseHas('stock_entries',['machine_slot_id'=>$slot->id,'qty_after'=>8,'source'=>'api']);
 });
+
+test('manual stock entry notifies the company owner when stock falls below threshold', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    [$company, $operator, $machine, $slot] = member2StockFixture();
+    $machine->forceFill(['operational_status' => \App\Enums\OperationalStatus::Normal, 'last_reported_at' => now(), 'low_stock_threshold' => 3])->save();
+    $slot->forceFill(['low_stock_threshold' => 3])->save();
+    $this->actingAs($operator)->post(route('operator.stock.update', $machine), ['slot_code'=>'A1','quantity'=>2])->assertSessionHasNoErrors()->assertRedirect();
+    expect($slot->refresh()->current_qty)->toBe(2);
+    \Illuminate\Support\Facades\Notification::assertSentTo($company->owner, \App\Notifications\VendigoNotification::class,
+        fn ($n) => $n->type === 'machine.needs_restocking' && $n->email);
+});
