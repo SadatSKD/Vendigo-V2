@@ -142,3 +142,12 @@ test('two people acting on the same fault at once: the second, stale click is re
         ->toThrow(ValidationException::class);
     expect($this->fault->refresh())->status->toBe(FaultStatus::Resolved)->assigned_to->toBeNull();
 });
+
+test('after the operator resolves, the open company page offers Close without a reload (action buttons are live)', function () {
+    $this->actingAs($this->owner)->post(route('faults.assign', $this->fault), ['operator_id' => $this->operator->id]);
+    $this->actingAs($this->operator)->post(route('faults.resolve', $this->fault), ['resolution_notes' => 'Cleared the jam.']);
+
+    $html = $this->actingAs($this->owner)->get(route('faults.show', $this->fault))->assertOk()->assertSee('Close fault')->getContent();
+    // The buttons sit in their own [data-live] region (live.js re-renders it when they change), not in a data-no-live one.
+    expect($html)->toMatch('/<div class="space-y-6 lg:col-span-2" data-live>.*?Close fault/s');
+});

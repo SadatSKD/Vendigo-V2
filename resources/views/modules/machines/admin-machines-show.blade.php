@@ -14,6 +14,8 @@
     <x-ui.page-header :eyebrow="'M1-1 · '.$machine->code" :title="$machine->name" :subtitle="$machine->address">
         @if ($life !== MachineLifecycle::Retired)
             <x-ui.button :href="route('admin.machines.edit', $machine)" variant="secondary" icon="pencil">Edit</x-ui.button>
+            <x-ui.button :href="route('admin.faults.qr', ['machine' => $machine->code])" variant="secondary" icon="qr" target="_blank">QR code</x-ui.button>
+            <x-ui.button :href="route('faults.create', ['machine' => $machine->code])" variant="secondary" icon="alert">Report fault</x-ui.button>
         @endif
     </x-ui.page-header>
 

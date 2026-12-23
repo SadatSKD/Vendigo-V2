@@ -1,8 +1,9 @@
 /*
 | <x-map.location-picker> (M1-1 · Member 1). Google Maps location picker for the machine form.
 | - Click the map or drag the pin: writes the lat / lng inputs (7 decimals, what the database stores).
-| - Address search and "use my location" move the pin; the address field is filled from the map
-|   (Geocoding) unless the admin typed their own address.
+| - Address search (Place class first, so it works with Google's free demo key; classic Geocoder as
+|   fallback) and "use my location" move the pin. Clicking the map fills the address only when the key
+|   has the Geocoding API (not included in the demo key); otherwise the admin types it.
 | - readonly mode just shows the pin (machine page).
 | Works without a key: the lat / lng inputs stay editable and the form still saves.
 */
@@ -105,22 +106,59 @@ export function registerLocationPicker(Alpine) {
                 map.panTo(pos);
             },
 
+            /**
+             * Address search. Tries the Place class first (Places API (New): included in Google's free
+             * "demo key"), then the classic Geocoder (needs the Geocoding API on a billed key).
+             */
             async search() {
-                if (!this.query.trim() || !geocoder) return;
+                if (!this.query.trim() || !map) return;
                 this.searching = true;
                 this.message = '';
                 try {
-                    const { results } = await geocoder.geocode({ address: this.query, region: 'bd' });
-                    const hit = results[0];
-                    this.place(hit.geometry.location.lat(), hit.geometry.location.lng());
-                    map.setCenter(hit.geometry.location);
+                    const hit = await this.findPlace(this.query.trim());
+                    if (!hit) {
+                        this.message = 'No place found. Try a fuller address, or click the map.';
+                        return;
+                    }
+                    this.place(hit.lat, hit.lng);
+                    map.setCenter({ lat: hit.lat, lng: hit.lng });
                     map.setZoom(17);
-                    this.fillAddress(hit.formatted_address, true);
+                    if (hit.address) this.fillAddress(hit.address, true);
                     this.message = 'Found it. Drag the pin to the exact spot if needed.';
                 } catch (e) {
+                    console.warn('Address search failed', e);
                     this.message = this.geoError(e);
                 } finally {
                     this.searching = false;
+                }
+            },
+
+            /** @returns {Promise<{lat:number,lng:number,address:string}|null>} null = nothing found */
+            async findPlace(text) {
+                let placesError = null;
+                try {
+                    const { Place } = await google.maps.importLibrary('places');
+                    const { places } = await Place.searchByText({
+                        textQuery: text,
+                        fields: ['displayName', 'formattedAddress', 'location'],
+                        locationBias: map.getCenter(),
+                        region: 'bd',
+                        maxResultCount: 1,
+                    });
+                    const p = places?.[0];
+                    if (!p?.location) return null;
+                    return { lat: p.location.lat(), lng: p.location.lng(), address: p.formattedAddress || p.displayName || '' };
+                } catch (e) {
+                    placesError = e; // Places not allowed on this key: try the classic Geocoder below
+                }
+                try {
+                    const { results } = await geocoder.geocode({ address: text, region: 'bd' });
+                    const r = results?.[0];
+                    if (!r) return null;
+                    return { lat: r.geometry.location.lat(), lng: r.geometry.location.lng(), address: r.formatted_address };
+                } catch (e) {
+                    if (String(e?.code ?? e?.message ?? '').includes('ZERO_RESULTS')) return null;
+                    throw placesError ?? e;
                 }
             },
 
@@ -166,7 +204,8 @@ export function registerLocationPicker(Alpine) {
             geoError(e) {
                 const code = String(e?.code ?? e?.message ?? '');
                 if (code.includes('ZERO_RESULTS')) return 'No place found. Try a fuller address, or click the map.';
-                if (code.includes('REQUEST_DENIED')) return 'Address search needs the Geocoding API on your Maps key. You can still click the map.';
+                if (code.includes('REQUEST_DENIED') || code.includes('PERMISSION') || code.includes('not authorized') || code.includes('ApiNotActivated'))
+                    return 'Address search is not enabled for this Maps key (it needs Places API (New) or the Geocoding API). You can still click the map.';
                 return 'Search is not available right now. Click the map to place the pin.';
             },
         };
