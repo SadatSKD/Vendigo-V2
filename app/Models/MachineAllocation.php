@@ -3,18 +3,18 @@
 namespace App\Models;
 
 use App\Enums\AllocationStatus;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\MachineAllocationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-/** The right of a replenisher to operate one machine until `valid_until`. */
+/** The right of a distributor to operate one machine until `valid_until`. */
 class MachineAllocation extends Model
 {
     /** @use HasFactory<MachineAllocationFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     protected $guarded = ['id'];
 
@@ -35,9 +35,9 @@ class MachineAllocation extends Model
         return $this->belongsTo(Machine::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function application(): BelongsTo

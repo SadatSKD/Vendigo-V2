@@ -19,8 +19,8 @@ class SaleRecorded implements ShouldBroadcast
     {
         $channels = [new PrivateChannel('admin')];
 
-        if ($this->sale->replenisher_id) {
-            $channels[] = new PrivateChannel("replenisher.{$this->sale->replenisher_id}");
+        if ($this->sale->distributor_id) {
+            $channels[] = new PrivateChannel("distributor.{$this->sale->distributor_id}");
         }
 
         return $channels;

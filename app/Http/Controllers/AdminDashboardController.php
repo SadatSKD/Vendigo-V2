@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Models\AuditLog;
 use App\Models\Fault;
 use App\Models\Machine;
 use App\Models\MachineApplication;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -24,16 +24,16 @@ class AdminDashboardController extends Controller
             'stats' => [
                 'machines' => Machine::count(),
                 'active' => Machine::where('lifecycle', 'active')->count(),
-                'pending' => Replenisher::where('status', ReplenisherStatus::Pending->value)->count()
+                'pending' => Distributor::where('status', DistributorStatus::Pending->value)->count()
                     + MachineApplication::whereIn('status', [ApplicationStatus::Submitted->value])->count(),
-                'companies' => Replenisher::where('status', ReplenisherStatus::Approved->value)->count(),
+                'companies' => Distributor::where('status', DistributorStatus::Approved->value)->count(),
                 'faults' => Fault::withoutTenancy()->whereNotIn('status', ['resolved', 'closed'])->count(),
                 'revenue' => (float) $weekSales->revenue,
                 'units' => (int) $weekSales->units,
             ],
-            'attention' => Machine::with('replenisher:id,company_name,brand')
+            'attention' => Machine::with('distributor:id,company_name,brand')
                 ->whereIn('operational_status', ['offline', 'out_of_stock', 'needs_restocking'])->orderBy('code')->limit(6)->get(),
-            'recent' => AuditLog::with(['user:id,name', 'replenisher:id,brand,company_name'])->latest('created_at')->limit(7)->get(),
+            'recent' => AuditLog::with(['user:id,name', 'distributor:id,brand,company_name'])->latest('created_at')->limit(7)->get(),
         ]);
     }
 }

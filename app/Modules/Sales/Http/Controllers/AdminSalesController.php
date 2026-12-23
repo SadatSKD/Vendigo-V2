@@ -3,7 +3,7 @@
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\Sale;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -17,17 +17,17 @@ class AdminSalesController extends Controller
         $f = $request->validate(['company' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:100']]);
 
         $range = fn (int $days) => DB::table('sales')->where('sold_at', '>=', now()->subDays($days - 1)->startOfDay())
-            ->when($f['company'] ?? null, fn ($q, $c) => $q->where('replenisher_id', $c))
+            ->when($f['company'] ?? null, fn ($q, $c) => $q->where('distributor_id', $c))
             ->selectRaw('coalesce(sum(total),0) revenue, coalesce(sum(quantity),0) units')->first();
 
-        $sales = Sale::withoutTenancy()->with(['machine:id,code,name', 'product:id,name', 'replenisher:id,company_name,brand'])
-            ->when($f['company'] ?? null, fn ($q, $c) => $q->where('replenisher_id', $c))
+        $sales = Sale::withoutTenancy()->with(['machine:id,code,name', 'product:id,name', 'distributor:id,company_name,brand'])
+            ->when($f['company'] ?? null, fn ($q, $c) => $q->where('distributor_id', $c))
             ->when($f['q'] ?? null, fn ($q, $t) => $q->whereHas('machine', fn ($m) => $m->where('name', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")))
             ->latest('sold_at')->paginate(20)->withQueryString();
 
         return view('modules.sales.admin-sales-index', [
             'sales' => $sales, 'today' => $range(1), 'week' => $range(7), 'month' => $range(30),
-            'companyOptions' => Replenisher::orderBy('company_name')->pluck('company_name', 'id')->all(),
+            'companyOptions' => Distributor::orderBy('company_name')->pluck('company_name', 'id')->all(),
         ]);
     }
 }

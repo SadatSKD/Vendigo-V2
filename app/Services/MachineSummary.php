@@ -18,7 +18,7 @@ class MachineSummary
     public function canView(?User $user, Machine $machine): bool
     {
         return $user !== null
-            && ($user->role === Role::Admin || ($machine->replenisher_id && $user->companyId() === $machine->replenisher_id));
+            && ($user->role === Role::Admin || ($machine->distributor_id && $user->companyId() === $machine->distributor_id));
     }
 
     /** @return array{slots: list<array>, sales: array<string, array{units: int, revenue: float}>} */

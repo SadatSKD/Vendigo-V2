@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
+use App\Support\ImageUrl;
 use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     protected $guarded = ['id'];
 
@@ -26,9 +28,15 @@ class Product extends Model
         ];
     }
 
-    public function replenisher(): BelongsTo
+    /** Display URL of the product image (null = show a placeholder). */
+    protected function imageUrl(): Attribute
     {
-        return $this->belongsTo(Replenisher::class);
+        return Attribute::get(fn () => ImageUrl::resolve($this->image_path));
+    }
+
+    public function distributor(): BelongsTo
+    {
+        return $this->belongsTo(Distributor::class);
     }
 
     public function slots(): HasMany

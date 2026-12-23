@@ -20,7 +20,7 @@ All passwords are `password` (dev only). Log in on the tab that matches the role
 | Role | Login | What to look at |
 |---|---|---|
 | Admin | `admin@vendigo.test` | Dashboard, Machines, Approvals, Payments, Faults, Sales, Analytics |
-| Company (PRAN) | `pran@vendigo.test` on the **Replenisher** tab | My machines, Restock, Operators, Sales, Renewals |
+| Company (PRAN) | `pran@vendigo.test` on the **Distributor** tab | My machines, Restock, Operators, Sales, Renewals |
 | Company (Akij) | `akij@vendigo.test` | Same screens, different data: companies never see each other's rows |
 | Operator | `rahim4821` on the **Operator** tab | Open this one on a phone-sized window: Today, My tasks, Faults |
 | User | `nadia@vendigo.test` on the **User** tab | The map, machine details, applications |

@@ -7,7 +7,7 @@ use App\Models\User;
 
 class MachinePolicy extends TenantPolicy
 {
-    /** Operators only see machines assigned to them; replenishers all of their company's. */
+    /** Operators only see machines assigned to them; distributors all of their company's. */
     public function view(User $user, object $machine): bool
     {
         if ($user->isOperator()) {
@@ -39,7 +39,7 @@ class MachinePolicy extends TenantPolicy
         return $this->ownsCompanyRow($user, $machine);
     }
 
-    /** Doing the physical restock (operator) or planning it (replenisher). */
+    /** Doing the physical restock (operator) or planning it (distributor). */
     public function restock(User $user, Machine $machine): bool
     {
         return $this->ownsCompanyRow($user, $machine)

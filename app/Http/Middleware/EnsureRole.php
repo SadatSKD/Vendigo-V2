@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Usage: ->middleware('role:admin') or 'role:replenisher,operator'. Guests go to login, wrong role gets 403. */
+/** Usage: ->middleware('role:admin') or 'role:distributor,operator'. Guests go to login, wrong role gets 403. */
 class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response

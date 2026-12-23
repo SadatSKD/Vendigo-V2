@@ -14,7 +14,7 @@ function actorFor(string $area): ?User
 {
     return match ($area) {
         'admin' => User::factory()->admin()->create(),
-        'company' => User::factory()->replenisher()->create(),
+        'company' => User::factory()->distributor()->create(),
         'operator' => User::factory()->operator()->create(),
         'account', 'auth' => User::factory()->create(),
         default => null, // public
@@ -27,12 +27,9 @@ test('every stub page opens for its own role', function (string $route, string $
 
     $request->get(route($route))->assertOk()->assertSee('Not built yet');
 })->with([
-    ['admin.machines.create', 'admin'],
-    ['register.replenisher', 'public'],
+    ['register.distributor', 'public'],
     ['account.applications.index', 'account'],
     ['account.applications.create', 'account'],
-    ['notifications.index', 'auth'],
-    ['finder.index', 'public'],
 ]);
 
 test('every role area keeps guests out', function (string $route, string $area) {
@@ -49,7 +46,7 @@ test('every role area keeps guests out', function (string $route, string $area) 
     ['admin.companies.index', 'admin'],
     ['company.operators.index', 'company'],
     ['company.profile.edit', 'company'],
-    ['register.replenisher', 'public'],
+    ['register.distributor', 'public'],
     ['admin.approvals.index', 'admin'],
     ['admin.payments.index', 'admin'],
     ['company.payments.index', 'company'],
@@ -109,10 +106,10 @@ test('public pages with a machine code or token open for guests', function () {
 });
 
 test('company machine pages are tenant safe', function (string $route) {
-    $owner = User::factory()->replenisher()->create();
-    $other = User::factory()->replenisher()->create();
-    $mine = Machine::factory()->active($owner->ownedReplenisher)->create();
-    $theirs = Machine::factory()->active($other->ownedReplenisher)->create();
+    $owner = User::factory()->distributor()->create();
+    $other = User::factory()->distributor()->create();
+    $mine = Machine::factory()->active($owner->ownedDistributor)->create();
+    $theirs = Machine::factory()->active($other->ownedDistributor)->create();
 
     $this->actingAs($owner)->get(route($route, $mine))->assertOk();
     $this->actingAs($owner)->get(route($route, $theirs))->assertNotFound();
@@ -120,8 +117,8 @@ test('company machine pages are tenant safe', function (string $route) {
 
 test('operators only open their own tasks', function () {
     $operator = User::factory()->operator()->create();
-    $colleague = User::factory()->operator($operator->replenisher)->create();
-    $machine = Machine::factory()->active($operator->replenisher)->create();
+    $colleague = User::factory()->operator($operator->distributor)->create();
+    $machine = Machine::factory()->active($operator->distributor)->create();
     $mine = RestockTask::factory()->create(['machine_id' => $machine->id, 'operator_id' => $operator->id]);
     $theirs = RestockTask::factory()->create(['machine_id' => $machine->id, 'operator_id' => $colleague->id]);
 

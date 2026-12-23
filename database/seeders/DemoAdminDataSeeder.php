@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\FaultType;
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\Export;
@@ -12,7 +12,7 @@ use App\Models\Machine;
 use App\Models\MachineAllocation;
 use App\Models\MachineApplication;
 use App\Models\Payment;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 use App\Services\SettingsService;
 use Illuminate\Database\Seeder;
@@ -27,7 +27,7 @@ class DemoAdminDataSeeder extends Seeder
 {
     private array $users = [];      // key => User (regular users)
 
-    private array $companies = [];  // key => Replenisher
+    private array $companies = [];  // key => Distributor
 
     private array $operators = [];  // user_code => User
 
@@ -38,8 +38,8 @@ class DemoAdminDataSeeder extends Seeder
         $activity = $this->json('demo_activity');
 
         $this->companies = [
-            'pran' => Replenisher::where('email', 'pran@vendigo.test')->firstOrFail(),
-            'akij' => Replenisher::where('email', 'akij@vendigo.test')->firstOrFail(),
+            'pran' => Distributor::where('email', 'pran@vendigo.test')->firstOrFail(),
+            'akij' => Distributor::where('email', 'akij@vendigo.test')->firstOrFail(),
         ];
 
         $this->people($people);
@@ -72,11 +72,11 @@ class DemoAdminDataSeeder extends Seeder
         }
 
         foreach ($p['companies'] as $c) {
-            $owner = $this->user($c['owner_email'], $c['owner_name'], Role::Replenisher);
-            $this->companies[$c['key']] = Replenisher::updateOrCreate(['owner_user_id' => $owner->id], [
+            $owner = $this->user($c['owner_email'], $c['owner_name'], Role::Distributor);
+            $this->companies[$c['key']] = Distributor::updateOrCreate(['owner_user_id' => $owner->id], [
                 'company_name' => $c['company_name'], 'brand' => $c['brand'], 'trade_license_no' => $c['trade_license_no'],
                 'tin' => $c['tin'], 'address' => $c['address'], 'phone' => $c['phone'], 'email' => $c['owner_email'],
-                'status' => ReplenisherStatus::from($c['status']), 'review_note' => $c['review_note'] ?? null,
+                'status' => DistributorStatus::from($c['status']), 'review_note' => $c['review_note'] ?? null,
                 'reviewed_by' => $c['status'] === 'pending' ? null : User::where('role', Role::Admin->value)->value('id'),
                 'reviewed_at' => $c['status'] === 'pending' ? null : now()->subDays($c['days_ago']),
                 'created_at' => now()->subDays($c['days_ago'] + 1),
@@ -86,7 +86,7 @@ class DemoAdminDataSeeder extends Seeder
         foreach ($p['operators'] as $o) {
             $company = $this->companies[$o['company']];
             $op = $this->user($o['email'], $o['name'], Role::Operator, [
-                'phone' => $o['phone'], 'user_code' => $o['user_code'], 'replenisher_id' => $company->id,
+                'phone' => $o['phone'], 'user_code' => $o['user_code'], 'distributor_id' => $company->id,
             ]);
             $this->operators[$o['user_code']] = $op;
             Machine::withoutTenancy()->whereIn('code', $o['machines'])->update(['assigned_operator_id' => $op->id]);
@@ -118,7 +118,7 @@ class DemoAdminDataSeeder extends Seeder
             $allocations[$row['machine']] = MachineAllocation::withoutTenancy()->updateOrCreate(
                 ['machine_id' => $machine->id],
                 [
-                    'replenisher_id' => $machine->replenisher_id, 'status' => $row['status'],
+                    'distributor_id' => $machine->distributor_id, 'status' => $row['status'],
                     'starts_at' => now()->subDays($row['starts_days_ago']), 'valid_until' => now()->addDays($row['valid_in_days']),
                     'fee_waived' => $row['fee_waived'] ?? false, 'suspended_reason' => $row['suspended_reason'] ?? null,
                 ],
@@ -132,7 +132,7 @@ class DemoAdminDataSeeder extends Seeder
             $paid = $row['status'] === 'paid';
 
             Payment::withoutTenancy()->updateOrCreate(['tran_id' => "DEMO-TRX-{$n}"], [
-                'payer_user_id' => $payer->id, 'replenisher_id' => $this->companies[$row['payer']]->id,
+                'payer_user_id' => $payer->id, 'distributor_id' => $this->companies[$row['payer']]->id,
                 'payable_type' => $allocation->getMorphClass(), 'payable_id' => $allocation->id,
                 'kind' => $row['kind'], 'amount' => $row['amount'], 'currency' => 'BDT', 'gateway' => 'sslcommerz', 'method' => $row['method'],
                 'val_id' => $paid ? "DEMO-VAL-{$n}" : null, 'status' => $row['status'],
@@ -152,7 +152,7 @@ class DemoAdminDataSeeder extends Seeder
             $created = now()->subDays($f['days_ago']);
             $type = FaultType::from($f['type']);
             Fault::withoutTenancy()->updateOrCreate(['machine_id' => $machine->id, 'description' => $f['description']], [
-                'replenisher_id' => $machine->replenisher_id,
+                'distributor_id' => $machine->distributor_id,
                 'reported_by' => ($f['reporter'] ?? null) ? $this->users[$f['reporter']]->id : null,
                 'reporter_name' => $f['reporter_name'] ?? null, 'reporter_contact' => $f['reporter_contact'] ?? null,
                 'source' => $f['source'], 'type' => $type->value, 'category' => $type->category()->value, 'severity' => $f['severity'],
@@ -173,7 +173,7 @@ class DemoAdminDataSeeder extends Seeder
             $machine = ($row['subject_machine'] ?? null) ? $machines[$row['subject_machine']] : null;
             $company = ($row['company'] ?? null) ? $this->companies[$row['company']] : null;
             AuditLog::forceCreate([
-                'user_id' => $user?->id, 'replenisher_id' => $company?->id, 'action' => $row['action'],
+                'user_id' => $user?->id, 'distributor_id' => $company?->id, 'action' => $row['action'],
                 'subject_type' => $machine ? $machine->getMorphClass() : ($company ? $company->getMorphClass() : null),
                 'subject_id' => $machine?->id ?? $company?->id, 'meta' => $row['meta'],
                 'ip' => '127.0.0.1', 'user_agent' => 'vendigo-demo-seed', 'created_at' => now()->subHours($row['hours_ago']),
@@ -193,7 +193,7 @@ class DemoAdminDataSeeder extends Seeder
         foreach ($a['exports'] as $e) {
             Export::withoutTenancy()->updateOrCreate(
                 ['user_id' => User::where('email', $e['user'])->value('id'), 'dataset' => $e['dataset'], 'format' => $e['format'], 'status' => $e['status']],
-                ['replenisher_id' => ($e['company'] ?? null) ? $this->companies[$e['company']]->id : null, 'created_at' => now()->subDays($e['days_ago'])],
+                ['distributor_id' => ($e['company'] ?? null) ? $this->companies[$e['company']]->id : null, 'created_at' => now()->subDays($e['days_ago'])],
             );
         }
     }

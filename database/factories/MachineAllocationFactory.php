@@ -5,7 +5,7 @@ namespace Database\Factories;
 use App\Enums\AllocationStatus;
 use App\Models\Machine;
 use App\Models\MachineAllocation;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<MachineAllocation> */
@@ -15,7 +15,7 @@ class MachineAllocationFactory extends Factory
     {
         return [
             'machine_id' => Machine::factory(),
-            'replenisher_id' => Replenisher::factory(),
+            'distributor_id' => Distributor::factory(),
             'starts_at' => now()->subMonths(2),
             'valid_until' => now()->addMonths(10),
             'status' => AllocationStatus::Active,

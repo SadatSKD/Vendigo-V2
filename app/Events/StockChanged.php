@@ -7,13 +7,13 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 
-/** A slot's quantity changed. Private to the owning company (`replenisher.{id}`). Fired by StockService. */
+/** A slot's quantity changed. Private to the owning company (`distributor.{id}`). Fired by StockService. */
 class StockChanged implements ShouldBroadcast
 {
     use Dispatchable;
 
     public function __construct(
-        public int $replenisherId,
+        public int $distributorId,
         public int $machineId,
         public string $slotCode,
         public int $qty,
@@ -22,14 +22,14 @@ class StockChanged implements ShouldBroadcast
 
     public static function for(MachineSlot $slot, ?string $machineStatus): ?self
     {
-        $companyId = $slot->machine()->withoutGlobalScopes()->value('replenisher_id');
+        $companyId = $slot->machine()->withoutGlobalScopes()->value('distributor_id');
 
         return $companyId ? new self($companyId, $slot->machine_id, $slot->slot_code, $slot->current_qty, $machineStatus) : null;
     }
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel("replenisher.{$this->replenisherId}")];
+        return [new PrivateChannel("distributor.{$this->distributorId}")];
     }
 
     public function broadcastWith(): array

@@ -17,11 +17,12 @@ class RestockSuggester
     public function __construct(private SettingsService $settings) {}
 
     /** @return Collection<int, array{slot: MachineSlot, product: ?Product, current: int, capacity: int, suggested: int}> */
-    public function forMachine(Machine $machine): Collection
+    public function forMachine(Machine $machine, bool $all = false): Collection
     {
         $slots = $machine->slots()->with('product')->whereNotNull('product_id')->get();
 
-        $low = $slots->filter(fn ($s) => $s->current_qty <= $this->settings->lowStockThreshold($s, $machine));
+        // $all: a manual notice lists every slot that is not full and lets the operator decide what to load first.
+        $low = $all ? collect() : $slots->filter(fn ($s) => $s->current_qty <= $this->settings->lowStockThreshold($s, $machine));
 
         return ($low->isNotEmpty() ? $low : $slots->filter(fn ($s) => $s->current_qty < $s->capacity))
             ->map(fn ($s) => [

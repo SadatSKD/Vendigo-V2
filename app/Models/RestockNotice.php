@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\NoticeStatus;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\RestockNoticeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class RestockNotice extends Model
 {
     /** @use HasFactory<RestockNoticeFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     protected $guarded = ['id'];
 
@@ -30,9 +30,9 @@ class RestockNotice extends Model
         return $this->belongsTo(Machine::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function creator(): BelongsTo

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\SalesImportBatchFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class SalesImportBatch extends Model
 {
     /** @use HasFactory<SalesImportBatchFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     protected $guarded = ['id'];
 
@@ -21,9 +21,9 @@ class SalesImportBatch extends Model
         return ['errors' => 'array'];
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function uploader(): BelongsTo

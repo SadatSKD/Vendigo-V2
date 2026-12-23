@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Limits queries to the logged-in company user's own company.
  *
- *  - replenisher / operator  -> only rows with replenisher_id = their company (none at all if they have no company)
+ *  - distributor / operator  -> only rows with distributor_id = their company (none at all if they have no company)
  *  - admin, regular user, guest, queue jobs, console, machine API -> not restricted here (policies and
  *    explicit queries decide). The scope only ever NARROWS what a company user can reach.
  */
@@ -20,7 +20,7 @@ class TenantScope implements Scope
     {
         $user = Auth::user();
 
-        if (! $user || ! ($user->isReplenisher() || $user->isOperator())) {
+        if (! $user || ! ($user->isDistributor() || $user->isOperator())) {
             return;
         }
 
@@ -28,6 +28,6 @@ class TenantScope implements Scope
 
         $companyId === null
             ? $builder->whereRaw('1 = 0')
-            : $builder->where($model->qualifyColumn('replenisher_id'), $companyId);
+            : $builder->where($model->qualifyColumn('distributor_id'), $companyId);
     }
 }

@@ -11,7 +11,7 @@
                 <tr>
                     <td data-label="Requested" class="text-sm text-muted">{{ $e->created_at->format('d M Y') }}<p class="text-xs text-subtle">{{ $e->created_at->diffForHumans() }}</p></td>
                     <td data-label="By"><b>{{ $e->user?->name }}</b></td>
-                    <td data-label="Company">{{ $e->replenisher?->brand ?: $e->replenisher?->company_name ?: 'Vendigo (all)' }}</td>
+                    <td data-label="Company">{{ $e->distributor?->brand ?: $e->distributor?->company_name ?: 'Vendigo (all)' }}</td>
                     <td data-label="Dataset" class="capitalize">{{ $e->dataset }}</td>
                     <td data-label="Format"><x-ui.badge :status="$e->format" /></td>
                     <td data-label="Status"><x-ui.badge :status="$e->status" dot /></td>

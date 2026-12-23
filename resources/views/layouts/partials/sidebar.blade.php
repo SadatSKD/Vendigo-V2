@@ -66,7 +66,7 @@
             <x-ui.avatar :name="$user->name" />
             <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-extrabold uppercase italic">{{ $user->name }}</p>
-                <p class="vnd-eyebrow !text-[10px] !tracking-wider">{{ $user->role->label() }}</p>
+                <p class="vnd-eyebrow !text-[10px] !tracking-wider">{{ $user->isOperator() && $user->distributor ? ($user->distributor->brand ?: $user->distributor->company_name).' employee' : $user->role->label() }}</p>
             </div>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

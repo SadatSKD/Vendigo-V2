@@ -10,3 +10,8 @@ use Illuminate\Support\Facades\Route;
 Areas::admin(function () {
     Route::get('/status', [AdminStatusController::class, 'index'])->name('status.index');
 });
+
+// The same dashboard for a company: the tenant scope limits it to that company's own machines.
+Areas::company(function () {
+    Route::get('/status', [AdminStatusController::class, 'index'])->name('status.index');
+});

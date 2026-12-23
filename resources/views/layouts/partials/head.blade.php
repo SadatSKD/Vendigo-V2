@@ -6,7 +6,7 @@
 @php($vendigoChannels = array_values(array_filter([
     "App.Models.User.".auth()->id(),
     auth()->user()->isAdmin() ? "admin" : null,
-    auth()->user()->companyId() ? "replenisher.".auth()->user()->companyId() : null,
+    auth()->user()->companyId() ? "distributor.".auth()->user()->companyId() : null,
     auth()->user()->isOperator() ? "operator.".auth()->id() : null,
     "machines",
 ])))

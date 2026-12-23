@@ -2,14 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Company-side pages only work once Vendigo has approved the company.
- * Applies to replenishers (their own company) and operators (their employer).
+ * Applies to distributors (their own company) and operators (their employer).
  */
 class EnsureApproved
 {
@@ -18,17 +18,17 @@ class EnsureApproved
         $user = $request->user();
 
         $company = match (true) {
-            $user?->isReplenisher() => $user->ownedReplenisher,
-            $user?->isOperator() => $user->replenisher,
+            $user?->isDistributor() => $user->ownedDistributor,
+            $user?->isOperator() => $user->distributor,
             default => null,
         };
 
-        if ($company instanceof Replenisher && $company->isApproved()) {
+        if ($company instanceof Distributor && $company->isApproved()) {
             return $next($request);
         }
 
-        // Replenisher with no company yet, or one still pending/rejected/suspended.
-        if ($user?->isReplenisher() && ! $request->routeIs('company.pending')) {
+        // Distributor with no company yet, or one still pending/rejected/suspended.
+        if ($user?->isDistributor() && ! $request->routeIs('company.pending')) {
             return redirect()->route('company.pending');
         }
 

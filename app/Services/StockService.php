@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\StockSource;
+use App\Events\MachineUpdated;
 use App\Events\StockChanged;
 use App\Exceptions\StockOutOfRange;
 use App\Models\Machine;
@@ -77,7 +78,14 @@ class StockService
     private function refreshMachine(int $machineId): void
     {
         if ($machine = Machine::withoutTenancy()->find($machineId)) {
-            $this->status->refresh($machine);
+            $before = $machine->operational_status;
+            $after = $this->status->refresh($machine);
+
+            // refresh() only broadcasts when the status changed. Stock and product availability changed too,
+            // so tell the public finder and map to refetch (public channel, public payload only).
+            if ($after === $before) {
+                MachineUpdated::dispatch($machine, $before, $after);
+            }
         }
     }
 }

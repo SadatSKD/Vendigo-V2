@@ -50,31 +50,31 @@ test('machine updates are public and carry public data only', function () {
 });
 
 test('company events use the company channel, never a public one', function () {
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $operator = User::factory()->operator($company)->create();
     $machine = Machine::factory()->active($company)->create();
 
     $sale = Sale::factory()->create(['machine_slot_id' => MachineSlot::factory()->create(['machine_id' => $machine->id])->id]);
     $task = RestockTask::factory()->create(['machine_id' => $machine->id, 'operator_id' => $operator->id]);
     $fault = Fault::factory()->create(['machine_id' => $machine->id, 'assigned_to' => $operator->id]);
-    $notice = RestockNotice::factory()->create(['machine_id' => $machine->id, 'replenisher_id' => $company->id]);
+    $notice = RestockNotice::factory()->create(['machine_id' => $machine->id, 'distributor_id' => $company->id]);
 
-    expect(channelNames(new SaleRecorded($sale)))->toBe(['private-admin', "private-replenisher.{$company->id}"])
-        ->and(channelNames(new TaskUpdated($task)))->toBe(["private-replenisher.{$company->id}", "private-operator.{$operator->id}"])
-        ->and(channelNames(new FaultUpdated($fault)))->toBe(['private-admin', "private-replenisher.{$company->id}", "private-operator.{$operator->id}"])
-        ->and(channelNames(new RestockNoticeCreated($notice)))->toBe(["private-replenisher.{$company->id}", "private-operator.{$operator->id}"]);
+    expect(channelNames(new SaleRecorded($sale)))->toBe(['private-admin', "private-distributor.{$company->id}"])
+        ->and(channelNames(new TaskUpdated($task)))->toBe(["private-distributor.{$company->id}", "private-operator.{$operator->id}"])
+        ->and(channelNames(new FaultUpdated($fault)))->toBe(['private-admin', "private-distributor.{$company->id}", "private-operator.{$operator->id}"])
+        ->and(channelNames(new RestockNoticeCreated($notice)))->toBe(["private-distributor.{$company->id}", "private-operator.{$operator->id}"]);
 });
 
 test('a notice with no assigned operator reaches every operator of the company', function () {
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $a = User::factory()->operator($company)->create();
     $b = User::factory()->operator($company)->create();
     User::factory()->operator()->create(); // another company
     $machine = Machine::factory()->active($company)->create(['assigned_operator_id' => null]);
-    $notice = RestockNotice::factory()->create(['machine_id' => $machine->id, 'replenisher_id' => $company->id]);
+    $notice = RestockNotice::factory()->create(['machine_id' => $machine->id, 'distributor_id' => $company->id]);
 
     expect(channelNames(new RestockNoticeCreated($notice)))
-        ->toEqualCanonicalizing(["private-replenisher.{$company->id}", "private-operator.{$a->id}", "private-operator.{$b->id}"]);
+        ->toEqualCanonicalizing(["private-distributor.{$company->id}", "private-operator.{$a->id}", "private-operator.{$b->id}"]);
 });
 
 test('application updates go only to the applicant', function () {
@@ -85,13 +85,13 @@ test('application updates go only to the applicant', function () {
 
 test('changing stock broadcasts to the owning company', function () {
     Event::fake([StockChanged::class, MachineUpdated::class]);
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $machine = Machine::factory()->active($company)->create(['last_reported_at' => now()]);
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'capacity' => 10, 'current_qty' => 8]);
 
     app(StockService::class)->setQuantity($slot, 1, StockSource::Manual);
 
-    Event::assertDispatched(StockChanged::class, fn ($e) => $e->replenisherId === $company->id && $e->qty === 1 && $e->slotCode === $slot->slot_code);
+    Event::assertDispatched(StockChanged::class, fn ($e) => $e->distributorId === $company->id && $e->qty === 1 && $e->slotCode === $slot->slot_code);
     Event::assertDispatched(MachineUpdated::class, fn ($e) => $e->current === OperationalStatus::NeedsRestocking);
 });
 
@@ -107,21 +107,21 @@ test('a machine nobody holds broadcasts no company stock event', function () {
 // ---- Channel authorisation -------------------------------------------------------------
 
 test('only the owning company can join its channel', function () {
-    $ownerA = User::factory()->replenisher()->create();
-    $ownerB = User::factory()->replenisher()->create();
-    $operatorA = User::factory()->operator($ownerA->ownedReplenisher)->create();
-    $id = $ownerA->ownedReplenisher->id;
+    $ownerA = User::factory()->distributor()->create();
+    $ownerB = User::factory()->distributor()->create();
+    $operatorA = User::factory()->operator($ownerA->ownedDistributor)->create();
+    $id = $ownerA->ownedDistributor->id;
 
-    expect(canJoin($ownerA, 'replenisher.{id}', $id))->toBeTrue()
-        ->and(canJoin($operatorA, 'replenisher.{id}', $id))->toBeTrue()
-        ->and(canJoin($ownerB, 'replenisher.{id}', $id))->toBeFalse()
-        ->and(canJoin(User::factory()->admin()->create(), 'replenisher.{id}', $id))->toBeFalse()
-        ->and(canJoin(User::factory()->create(), 'replenisher.{id}', $id))->toBeFalse();
+    expect(canJoin($ownerA, 'distributor.{id}', $id))->toBeTrue()
+        ->and(canJoin($operatorA, 'distributor.{id}', $id))->toBeTrue()
+        ->and(canJoin($ownerB, 'distributor.{id}', $id))->toBeFalse()
+        ->and(canJoin(User::factory()->admin()->create(), 'distributor.{id}', $id))->toBeFalse()
+        ->and(canJoin(User::factory()->create(), 'distributor.{id}', $id))->toBeFalse();
 });
 
 test('operator and personal channels belong to one person', function () {
     $operator = User::factory()->operator()->create();
-    $colleague = User::factory()->operator($operator->replenisher)->create();
+    $colleague = User::factory()->operator($operator->distributor)->create();
     $user = User::factory()->create();
 
     expect(canJoin($operator, 'operator.{id}', $operator->id))->toBeTrue()
@@ -132,20 +132,20 @@ test('operator and personal channels belong to one person', function () {
 
 test('the admin channel is for admins only', function () {
     expect(canJoin(User::factory()->admin()->create(), 'admin'))->toBeTrue()
-        ->and(canJoin(User::factory()->replenisher()->create(), 'admin'))->toBeFalse()
+        ->and(canJoin(User::factory()->distributor()->create(), 'admin'))->toBeFalse()
         ->and(canJoin(User::factory()->operator()->create(), 'admin'))->toBeFalse();
 });
 
 test('every private channel an event uses has an authorisation rule', function () {
     $channels = array_keys(Broadcast::getChannels()->all());
 
-    expect($channels)->toContain('replenisher.{id}', 'operator.{id}', 'admin', 'App.Models.User.{id}');
+    expect($channels)->toContain('distributor.{id}', 'operator.{id}', 'admin', 'App.Models.User.{id}');
 });
 
 // ---- Public machines API ---------------------------------------------------------------
 
 test('the public machines api lists map machines with public columns only', function () {
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
     $live = Machine::factory()->active($company)->create();
     $retired = Machine::factory()->retired()->create();
     $pool = Machine::factory()->available()->create();
@@ -156,7 +156,7 @@ test('the public machines api lists map machines with public columns only', func
     expect(collect($json)->pluck('code')->all())->toContain($live->code, $pool->code)->not->toContain($retired->code);
 
     $row = collect($json)->firstWhere('code', $live->code);
-    expect(array_keys($row))->toBe(['code', 'name', 'address', 'lat', 'lng', 'lifecycle', 'status', 'brand', 'products'])
+    expect(array_keys($row))->toBe(['code', 'name', 'address', 'lat', 'lng', 'lifecycle', 'status', 'brand', 'logo', 'products'])
         ->and($row['products'][0])->toMatchArray(['name' => $slot->product->name, 'in_stock' => true]);
 });
 
@@ -165,7 +165,7 @@ test('the public machines api never leaks tokens or company ids', function () {
 
     $body = $this->get('/api/public/machines')->assertOk()->getContent();
 
-    expect($body)->not->toContain('secret-hash')->not->toContain('api_token')->not->toContain('replenisher_id');
+    expect($body)->not->toContain('secret-hash')->not->toContain('api_token')->not->toContain('distributor_id');
 });
 
 test('the map component renders on the dashboards', function () {
@@ -174,16 +174,16 @@ test('the map component renders on the dashboards', function () {
 });
 
 test('the machine details page is public and shows stock and sales only to admins and the owning company', function () {
-    $company = User::factory()->replenisher()->create();
-    $machine = Machine::factory()->active($company->ownedReplenisher)->create();
+    $company = User::factory()->distributor()->create();
+    $machine = Machine::factory()->active($company->ownedDistributor)->create();
     $slot = MachineSlot::factory()->create(['machine_id' => $machine->id, 'capacity' => 10, 'current_qty' => 2]);
-    Sale::factory()->create(['machine_id' => $machine->id, 'machine_slot_id' => $slot->id, 'replenisher_id' => $company->ownedReplenisher->id, 'quantity' => 2, 'unit_price' => 25, 'total' => 50, 'sold_at' => now()]);
+    Sale::factory()->create(['machine_id' => $machine->id, 'machine_slot_id' => $slot->id, 'distributor_id' => $company->ownedDistributor->id, 'quantity' => 2, 'unit_price' => 25, 'total' => 50, 'sold_at' => now()]);
     $url = route('finder.show', $machine->code);
 
     // Everyone sees location, route map and products, but not stock or sales.
     $this->get($url)->assertOk()->assertSee($machine->name)->assertSee('Getting there')->assertSee($slot->product->name)->assertDontSee('Stock by slot');
     $this->actingAs(User::factory()->create())->get($url)->assertOk()->assertDontSee('Stock by slot');
-    $this->actingAs(User::factory()->replenisher()->create())->get($url)->assertOk()->assertDontSee('Stock by slot');
+    $this->actingAs(User::factory()->distributor()->create())->get($url)->assertOk()->assertDontSee('Stock by slot');
 
     // Admin and the owning company also see stock and sales.
     $this->actingAs($company)->get($url)->assertOk()->assertSee('Stock by slot')->assertSee('2/10')->assertSee('৳50');

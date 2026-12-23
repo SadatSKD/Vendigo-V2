@@ -27,11 +27,19 @@ if ($action === 'machine' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 if ($action === 'buy' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $slot = preg_match('/^[A-Z0-9]{1,10}$/', $_POST['slot_code'] ?? '') ? $_POST['slot_code'] : null;
-    if (! $slot) {
+    // A cart: items[] = [{slot_code, quantity}], or the old single slot_code.
+    $cart = [];
+    foreach ((array) ($_POST['items'] ?? [['slot_code' => $_POST['slot_code'] ?? '']]) as $i) {
+        $slot = preg_match('/^[A-Z0-9]{1,10}$/', $i['slot_code'] ?? '') ? $i['slot_code'] : null;
+        $qty = max(1, min(10, (int) ($i['quantity'] ?? 1)));
+        if ($slot) {
+            $cart[] = ['slot_code' => $slot, 'quantity' => $qty];
+        }
+    }
+    if (! $cart) {
         sim_json(422, ['error' => ['code' => 'bad_slot', 'message' => 'Pick a slot.']]);
     }
-    $r = vendigo_api('POST', "/api/v1/machines/{$code}/purchase", ['slot_code' => $slot]);
+    $r = vendigo_api('POST', "/api/v1/machines/{$code}/purchase", ['items' => $cart]);
     sim_json($r['status'], $r['body']);
 }
 

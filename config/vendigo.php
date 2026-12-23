@@ -41,5 +41,14 @@ return [
         'renewal_reminder_days' => [30, 7],
     ],
 
+    // Product and logo images may be Cloudinary public ids (cld:...). Only the cloud name is needed to display them; upload keys stay in .env.
+    // Uploads (product photos) are signed on the server with the key and secret, which never reach the browser.
+    'cloudinary' => [
+        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
+        'api_key' => env('CLOUDINARY_API_KEY'),
+        'api_secret' => env('CLOUDINARY_API_SECRET'),
+        'folder' => env('CLOUDINARY_FOLDER', 'vendigo/products'),
+    ],
+
     'currency' => 'BDT',
 ];

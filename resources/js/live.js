@@ -7,7 +7,7 @@
 | reload. A region that contains [data-no-live] (the map, which updates itself) is left alone, and
 | nothing is swapped while the user is typing in a field inside the region.
 */
-const EVENTS = ['MachineUpdated', 'StockChanged', 'SaleRecorded', 'FaultUpdated', 'TaskUpdated', 'RestockNoticeCreated', 'ApplicationUpdated'];
+const EVENTS = ['MachineUpdated', 'StockChanged', 'SaleRecorded', 'FaultUpdated', 'TaskUpdated', 'RestockNoticeCreated', 'ApplicationUpdated', 'CatalogChanged'];
 
 function liveRegions(root) {
     const all = [...root.querySelectorAll('[data-live]')].filter((el) => !el.querySelector('[data-no-live]'));

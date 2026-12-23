@@ -36,7 +36,7 @@ class FaultPolicy extends TenantPolicy
             return true;
         }
 
-        if ($user->isReplenisher()) {
+        if ($user->isDistributor()) {
             return $this->sameCompany($user, $fault);
         }
 
@@ -48,7 +48,7 @@ class FaultPolicy extends TenantPolicy
     /** Hardware problems are handed up to the company, then to Vendigo. */
     public function escalate(User $user, Fault $fault): bool
     {
-        return ($user->isOperator() || $user->isReplenisher())
+        return ($user->isOperator() || $user->isDistributor())
             && $this->view($user, $fault);
     }
 }

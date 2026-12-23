@@ -8,7 +8,7 @@ use App\Models\Machine;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
-/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. List built; add machine detail edits and allocation requests. */
+/** M1-1 Machine inventory, location and allocation · owner: Member 1 · Eeshan. "My machines": a company sees only the machines allocated to it. Details are edited by Vendigo (admin). */
 class CompanyMachineController extends Controller
 {
     public function index(Request $request): View
@@ -18,7 +18,7 @@ class CompanyMachineController extends Controller
             'status' => ['nullable', 'in:'.implode(',', array_column(OperationalStatus::cases(), 'value'))],
         ]);
 
-        $machines = Machine::with('assignedOperator:id,name')->where('replenisher_id', auth()->user()->companyId())
+        $machines = Machine::with('assignedOperator:id,name')->where('distributor_id', auth()->user()->companyId())
             ->withSum('slots as stock_qty', 'current_qty')->withSum('slots as stock_capacity', 'capacity')
             ->when($f['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w->where('name', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")))
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('operational_status', $s))

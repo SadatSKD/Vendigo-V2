@@ -19,7 +19,7 @@ class FaultUpdated implements ShouldBroadcast
     {
         return array_values(array_filter([
             new PrivateChannel('admin'),
-            $this->fault->replenisher_id ? new PrivateChannel("replenisher.{$this->fault->replenisher_id}") : null,
+            $this->fault->distributor_id ? new PrivateChannel("distributor.{$this->fault->distributor_id}") : null,
             $this->fault->assigned_to ? new PrivateChannel("operator.{$this->fault->assigned_to}") : null,
         ]));
     }

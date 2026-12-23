@@ -5,7 +5,7 @@ namespace Database\Factories;
 use App\Enums\MachineLifecycle;
 use App\Enums\OperationalStatus;
 use App\Models\Machine;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<Machine> */
@@ -28,7 +28,7 @@ class MachineFactory extends Factory
             'contact_phone' => '01'.fake()->numerify('#########'),
             'lifecycle' => MachineLifecycle::Available,
             'operational_status' => null,
-            'replenisher_id' => null,
+            'distributor_id' => null,
         ];
     }
 
@@ -37,42 +37,42 @@ class MachineFactory extends Factory
     {
         return $this->state(fn () => [
             'lifecycle' => MachineLifecycle::Available,
-            'replenisher_id' => null,
+            'distributor_id' => null,
             'operational_status' => null,
         ]);
     }
 
-    public function reserved(?Replenisher $company = null): static
+    public function reserved(?Distributor $company = null): static
     {
         return $this->state(fn () => [
             'lifecycle' => MachineLifecycle::Reserved,
-            'replenisher_id' => $company?->id ?? Replenisher::factory(),
+            'distributor_id' => $company?->id ?? Distributor::factory(),
             'operational_status' => null,
         ]);
     }
 
     /** Selling, reporting normally. */
-    public function active(?Replenisher $company = null): static
+    public function active(?Distributor $company = null): static
     {
         return $this->state(fn () => [
             'lifecycle' => MachineLifecycle::Active,
-            'replenisher_id' => $company?->id ?? Replenisher::factory(),
+            'distributor_id' => $company?->id ?? Distributor::factory(),
             'operational_status' => OperationalStatus::Normal,
             'last_reported_at' => now()->subMinutes(fake()->numberBetween(1, 30)),
         ]);
     }
 
-    public function suspended(?Replenisher $company = null): static
+    public function suspended(?Distributor $company = null): static
     {
         return $this->state(fn () => [
             'lifecycle' => MachineLifecycle::Suspended,
-            'replenisher_id' => $company?->id ?? Replenisher::factory(),
+            'distributor_id' => $company?->id ?? Distributor::factory(),
             'operational_status' => null,
         ]);
     }
 
     /** Active but silent for $hours hours. */
-    public function offline(int $hours = 30, ?Replenisher $company = null): static
+    public function offline(int $hours = 30, ?Distributor $company = null): static
     {
         return $this->active($company)->state(fn () => [
             'operational_status' => OperationalStatus::Offline,

@@ -7,7 +7,7 @@ use App\Enums\FaultSource;
 use App\Enums\FaultStatus;
 use App\Enums\FaultType;
 use App\Enums\Severity;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\FaultFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,10 +16,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Fault extends Model
 {
     /** @use HasFactory<FaultFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     /** Company is set explicitly (from the machine / payer), never from whoever is logged in. */
-    public static function autoFillsReplenisher(): bool
+    public static function autoFillsDistributor(): bool
     {
         return false;
     }
@@ -47,9 +47,9 @@ class Fault extends Model
         return $this->belongsTo(Machine::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     public function reporter(): BelongsTo

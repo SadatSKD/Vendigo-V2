@@ -4,13 +4,13 @@ namespace App\Models;
 
 use App\Enums\ExportFormat;
 use App\Enums\ExportStatus;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Export extends Model
 {
-    use BelongsToReplenisher;
+    use BelongsToDistributor;
 
     protected $guarded = ['id'];
 
@@ -29,8 +29,8 @@ class Export extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 }

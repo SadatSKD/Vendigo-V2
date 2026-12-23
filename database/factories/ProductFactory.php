@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Product;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<Product> */
@@ -23,7 +23,7 @@ class ProductFactory extends Factory
         ]);
 
         return [
-            'replenisher_id' => Replenisher::factory(),
+            'distributor_id' => Distributor::factory(),
             'name' => $name,
             'brand' => fake()->company(),
             'category' => $category,

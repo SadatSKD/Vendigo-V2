@@ -22,7 +22,7 @@
             @foreach ($payments as $p)
                 <tr>
                     <td data-label="Transaction"><b class="text-sm">{{ $p->tran_id }}</b>@if ($p->receipt_no)<p class="text-xs text-subtle">{{ $p->receipt_no }}</p>@endif</td>
-                    <td data-label="Company">{{ $p->replenisher?->brand ?: $p->replenisher?->company_name }}<p class="text-xs text-subtle">{{ $p->payer?->name }}</p></td>
+                    <td data-label="Company">{{ $p->distributor?->brand ?: $p->distributor?->company_name }}<p class="text-xs text-subtle">{{ $p->payer?->name }}</p></td>
                     <td data-label="Machine">{{ $p->payable?->machine?->name ?? '—' }}</td>
                     <td data-label="Fee"><x-ui.badge :status="$p->kind" /></td>
                     <td data-label="Amount" class="text-right font-bold">৳{{ number_format($p->amount) }}</td>

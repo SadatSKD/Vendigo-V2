@@ -27,7 +27,7 @@ class ReplenishmentRecorder
             $replenishment = Replenishment::create([
                 'restock_task_id' => $task->id,
                 'machine_id' => $task->machine_id,
-                'replenisher_id' => $task->replenisher_id, // explicit: the task's company
+                'distributor_id' => $task->distributor_id, // explicit: the task's company
                 'operator_id' => $operator->id,
                 'performed_at' => now(),
             ]);

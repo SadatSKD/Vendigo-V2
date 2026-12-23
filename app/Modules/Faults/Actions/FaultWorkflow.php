@@ -44,11 +44,11 @@ class FaultWorkflow
     {
         $type = FaultType::from($data['type']);
         // Hardware goes straight to Vendigo; so does anything on a pool machine (no company to handle it).
-        $toVendigo = $type->category() === FaultCategory::Hardware || $machine->replenisher_id === null;
+        $toVendigo = $type->category() === FaultCategory::Hardware || $machine->distributor_id === null;
 
         $fault = Fault::withoutTenancy()->create([
             'machine_id' => $machine->id,
-            'replenisher_id' => $machine->replenisher_id,
+            'distributor_id' => $machine->distributor_id,
             'reported_by' => $by?->id,
             'reporter_name' => $by?->name ?? ($data['reporter_name'] ?? null),
             'reporter_contact' => $by ? null : ($data['reporter_contact'] ?? null),
@@ -89,7 +89,7 @@ class FaultWorkflow
         if ($fault->category === FaultCategory::Hardware) {
             $this->refuse('Hardware faults are handled by Vendigo and cannot be assigned to an operator.');
         }
-        if (! $operator->isOperator() || $operator->replenisher_id !== $fault->replenisher_id || $operator->status !== UserStatus::Active) {
+        if (! $operator->isOperator() || $operator->distributor_id !== $fault->distributor_id || $operator->status !== UserStatus::Active) {
             throw ValidationException::withMessages(['operator_id' => 'Choose an active operator of the company that runs this machine.']);
         }
 
@@ -164,7 +164,7 @@ class FaultWorkflow
         $open = in_array($s, [FaultStatus::Reported, FaultStatus::Assigned], true);
 
         return array_keys(array_filter([
-            'assign' => $open && $fault->category === FaultCategory::Minor && ($owner || $user->isAdmin()) && $fault->replenisher_id,
+            'assign' => $open && $fault->category === FaultCategory::Minor && ($owner || $user->isAdmin()) && $fault->distributor_id,
             'escalate' => $open && ($owner || $assignee),
             'resolve' => ($open && ($owner || $assignee || $user->isAdmin())) || ($s === FaultStatus::Escalated && $user->isAdmin()),
             'close' => $s === FaultStatus::Resolved && ($user->isAdmin() || ($owner && $fault->escalated_at === null)),
@@ -174,13 +174,13 @@ class FaultWorkflow
     /** Active operators of the fault's company, for the assign dropdown. */
     public function operatorsFor(Fault $fault): Collection
     {
-        return User::where('replenisher_id', $fault->replenisher_id)->where('role', Role::Operator->value)
+        return User::where('distributor_id', $fault->distributor_id)->where('role', Role::Operator->value)
             ->where('status', UserStatus::Active->value)->orderBy('name')->get(['id', 'name', 'user_code']);
     }
 
     private function ownsCompany(User $user, Fault $fault): bool
     {
-        return $user->isReplenisher() && $fault->replenisher_id !== null && $user->companyId() === $fault->replenisher_id;
+        return $user->isDistributor() && $fault->distributor_id !== null && $user->companyId() === $fault->distributor_id;
     }
 
     /** @param list<FaultStatus> $allowed */
@@ -228,7 +228,7 @@ class FaultWorkflow
 
     private function companyOwner(Fault $fault): ?User
     {
-        return $fault->replenisher_id ? $fault->replenisher()->withoutGlobalScopes()->first()?->owner : null;
+        return $fault->distributor_id ? $fault->distributor()->withoutGlobalScopes()->first()?->owner : null;
     }
 
     private function tellReporter(Fault $fault, string $body): void

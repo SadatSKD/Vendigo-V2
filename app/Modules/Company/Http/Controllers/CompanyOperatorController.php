@@ -24,8 +24,8 @@ class CompanyOperatorController extends Controller
         $cid = auth()->user()->companyId();
 
         return view('modules.company.company-operators-index', [
-            'operators' => User::where('replenisher_id', $cid)->where('role', 'operator')->orderBy('name')->get(),
-            'machines' => Machine::where('replenisher_id', $cid)->orderBy('code')->get(['id', 'code', 'name', 'assigned_operator_id']),
+            'operators' => User::where('distributor_id', $cid)->where('role', 'operator')->orderBy('name')->get(),
+            'machines' => Machine::where('distributor_id', $cid)->orderBy('code')->get(['id', 'code', 'name', 'assigned_operator_id']),
         ]);
     }
 
@@ -71,7 +71,7 @@ class CompanyOperatorController extends Controller
         $this->own($operator);
         abort_unless($operator->isActive(), 422, 'Reactivate this operator first.');
 
-        $mine = Machine::where('replenisher_id', $operator->replenisher_id);
+        $mine = Machine::where('distributor_id', $operator->distributor_id);
         $ids = $mine->pluck('id');
         $chosen = collect($request->validate(['machines' => ['nullable', 'array'], 'machines.*' => ['integer', Rule::in($ids)]])['machines'] ?? []);
 
@@ -84,7 +84,7 @@ class CompanyOperatorController extends Controller
 
     private function company()
     {
-        $company = auth()->user()->ownedReplenisher;
+        $company = auth()->user()->ownedDistributor;
         $this->authorize('manageOperators', $company);
 
         return $company;
@@ -94,6 +94,6 @@ class CompanyOperatorController extends Controller
     private function own(User $operator): void
     {
         $this->company();
-        abort_unless($operator->isOperator() && $operator->replenisher_id === auth()->user()->companyId(), 404);
+        abort_unless($operator->isOperator() && $operator->distributor_id === auth()->user()->companyId(), 404);
     }
 }

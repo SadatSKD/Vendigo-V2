@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,11 +20,11 @@ class AuditLogger
     public function log(string $action, ?Model $subject = null, array $meta = []): AuditLog
     {
         $user = Auth::user();
-        $companyId = ($subject instanceof Replenisher ? $subject->id : $subject?->getAttribute('replenisher_id')) ?? $user?->companyId();
+        $companyId = ($subject instanceof Distributor ? $subject->id : $subject?->getAttribute('distributor_id')) ?? $user?->companyId();
 
         return AuditLog::create([
             'user_id' => $user?->id,
-            'replenisher_id' => $companyId,
+            'distributor_id' => $companyId,
             'action' => $action,
             'subject_type' => $subject ? $subject->getMorphClass() : null,
             'subject_id' => $subject?->getKey(),

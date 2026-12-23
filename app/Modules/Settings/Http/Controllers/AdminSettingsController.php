@@ -20,8 +20,8 @@ class AdminSettingsController extends Controller
 
     public function edit(): View
     {
-        $platform = Setting::whereNull('replenisher_id')->pluck('value', 'key');
-        $overrides = Setting::with('replenisher:id,company_name,brand')->whereNotNull('replenisher_id')->get()->groupBy('key');
+        $platform = Setting::whereNull('distributor_id')->pluck('value', 'key');
+        $overrides = Setting::with('distributor:id,company_name,brand')->whereNotNull('distributor_id')->get()->groupBy('key');
 
         $rows = collect(self::KEYS)->map(fn ($meta, $key) => [
             'key' => $key, 'label' => $meta[0], 'unit' => $meta[1], 'help' => $meta[2],

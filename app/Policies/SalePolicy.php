@@ -9,16 +9,16 @@ class SalePolicy extends TenantPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isAdmin() || $user->isReplenisher();
+        return $user->isAdmin() || $user->isDistributor();
     }
 
     public function view(User $user, object $sale): bool
     {
-        return $user->isAdmin() || ($user->isReplenisher() && $this->sameCompany($user, $sale));
+        return $user->isAdmin() || ($user->isDistributor() && $this->sameCompany($user, $sale));
     }
 
     public function import(User $user): bool
     {
-        return $user->isReplenisher() && (bool) $user->ownedReplenisher?->isApproved();
+        return $user->isDistributor() && (bool) $user->ownedDistributor?->isApproved();
     }
 }

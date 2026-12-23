@@ -13,14 +13,14 @@ use Illuminate\Validation\ValidationException;
 
 /** M1-3 Fault handling workflow: Reported -> Assigned -> Resolved -> Closed, plus Escalate · Member 1 · Eeshan */
 beforeEach(function () {
-    $this->owner = User::factory()->replenisher()->create();
-    $this->company = $this->owner->ownedReplenisher;
+    $this->owner = User::factory()->distributor()->create();
+    $this->company = $this->owner->ownedDistributor;
     $this->operator = User::factory()->operator($this->company)->create(['name' => 'Rahim Uddin']);
     $this->admin = User::factory()->admin()->create();
     $this->machine = Machine::factory()->active($this->company)->create(['code' => 'VND-0800']);
     $this->reporter = User::factory()->create();
     $this->fault = Fault::factory()->ofType(FaultType::Jam)->reportedBy($this->reporter)->create([
-        'machine_id' => $this->machine->id, 'replenisher_id' => $this->company->id, 'description' => 'A2 coil is jammed solid.',
+        'machine_id' => $this->machine->id, 'distributor_id' => $this->company->id, 'description' => 'A2 coil is jammed solid.',
     ]);
 });
 
@@ -75,7 +75,7 @@ test('resolving needs notes', function () {
 test('only an active operator of the same company can be assigned, and only to minor faults', function () {
     $outsider = User::factory()->operator()->create();
     $inactive = User::factory()->operator($this->company)->create(['status' => UserStatus::Inactive]);
-    $hardware = Fault::factory()->ofType(FaultType::Power)->escalated()->create(['machine_id' => $this->machine->id, 'replenisher_id' => $this->company->id]);
+    $hardware = Fault::factory()->ofType(FaultType::Power)->escalated()->create(['machine_id' => $this->machine->id, 'distributor_id' => $this->company->id]);
 
     $this->actingAs($this->owner)->post(route('faults.assign', $this->fault), ['operator_id' => $outsider->id])->assertSessionHasErrors('operator_id');
     $this->actingAs($this->owner)->post(route('faults.assign', $this->fault), ['operator_id' => $inactive->id])->assertSessionHasErrors('operator_id');
@@ -118,7 +118,7 @@ test('an operator cannot assign or close, and cannot touch a fault that is not t
 });
 
 test("tenant isolation: another company cannot see or move this company's fault", function () {
-    $other = User::factory()->replenisher()->create();
+    $other = User::factory()->distributor()->create();
 
     $this->actingAs($other)->get(route('company.faults.index'))->assertDontSee('A2 coil is jammed solid.');
     $this->actingAs($other)->get(route('faults.show', $this->fault))->assertNotFound();

@@ -2,9 +2,9 @@
 
 namespace App\Modules\Applications\Http\Controllers;
 
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Services\AuditLogger;
 use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
@@ -19,12 +19,12 @@ use Illuminate\Validation\ValidationException;
 class AdminCompanyReviewController extends Controller
 {
     private const MOVES = [
-        'approve' => [[ReplenisherStatus::Pending, ReplenisherStatus::Rejected, ReplenisherStatus::Suspended], ReplenisherStatus::Approved, 'approved'],
-        'reject' => [[ReplenisherStatus::Pending], ReplenisherStatus::Rejected, 'rejected'],
-        'suspend' => [[ReplenisherStatus::Approved], ReplenisherStatus::Suspended, 'suspended'],
+        'approve' => [[DistributorStatus::Pending, DistributorStatus::Rejected, DistributorStatus::Suspended], DistributorStatus::Approved, 'approved'],
+        'reject' => [[DistributorStatus::Pending], DistributorStatus::Rejected, 'rejected'],
+        'suspend' => [[DistributorStatus::Approved], DistributorStatus::Suspended, 'suspended'],
     ];
 
-    public function __invoke(Request $request, Replenisher $company, string $action, AuditLogger $audit, NotificationService $notify): RedirectResponse
+    public function __invoke(Request $request, Distributor $company, string $action, AuditLogger $audit, NotificationService $notify): RedirectResponse
     {
         $this->authorize('review', $company);
         abort_unless(isset(self::MOVES[$action]), 404);
@@ -44,11 +44,11 @@ class AdminCompanyReviewController extends Controller
 
         $notify->send($company->owner, "company.{$word}", [
             'title' => match ($to) {
-                ReplenisherStatus::Approved => 'Your company was approved',
-                ReplenisherStatus::Rejected => 'Your company application was not approved',
+                DistributorStatus::Approved => 'Your company was approved',
+                DistributorStatus::Rejected => 'Your company application was not approved',
                 default => 'Your company was suspended',
             },
-            'body' => $to === ReplenisherStatus::Approved ? 'You can now manage your machines on Vendigo.' : ($data['note'] ?? ''),
+            'body' => $to === DistributorStatus::Approved ? 'You can now manage your machines on Vendigo.' : ($data['note'] ?? ''),
             'url' => '/company',
         ], email: true);
 

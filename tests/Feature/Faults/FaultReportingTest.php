@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Event;
 
 /** M1-3 Fault reporting (public QR page + signed-in form, routing minor / hardware) · Member 1 · Eeshan */
 beforeEach(function () {
-    $this->owner = User::factory()->replenisher()->create();
-    $this->company = $this->owner->ownedReplenisher;
+    $this->owner = User::factory()->distributor()->create();
+    $this->company = $this->owner->ownedDistributor;
     $this->machine = Machine::factory()->active($this->company)->create(['code' => 'VND-0700', 'name' => 'Gulshan Mall Kiosk']);
     $this->admin = User::factory()->admin()->create();
 });
@@ -36,7 +36,7 @@ test('a guest scan opens the report page and creates a fault without logging in'
 
     $fault = Fault::withoutTenancy()->sole();
     expect($fault)->reported_by->toBeNull()->reporter_name->toBe('Tania')->source->toBe(FaultSource::Qr)
-        ->replenisher_id->toBe($this->company->id)->status->toBe(FaultStatus::Reported)->category->toBe(FaultCategory::Minor);
+        ->distributor_id->toBe($this->company->id)->status->toBe(FaultStatus::Reported)->category->toBe(FaultCategory::Minor);
     $this->get(route('faults.report.done', 'VND-0700'))->assertOk()->assertSee('Thanks, we got it');
     $this->assertDatabaseHas('audit_logs', ['action' => 'fault.reported', 'subject_id' => $fault->id]);
     Event::assertDispatched(FaultUpdated::class);
@@ -67,7 +67,7 @@ test('a fault on a pool machine (no company) goes to Vendigo even when minor', f
 
     $this->post(route('faults.report.store', 'VND-0701'), m1Report());
 
-    expect(Fault::withoutTenancy()->sole())->status->toBe(FaultStatus::Escalated)->replenisher_id->toBeNull();
+    expect(Fault::withoutTenancy()->sole())->status->toBe(FaultStatus::Escalated)->distributor_id->toBeNull();
 });
 
 test('the report form is validated and a retired or unknown machine has no report page', function () {
@@ -104,7 +104,7 @@ test('a signed-in public user reports from the app, gets a receipt notification 
 });
 
 test('a company can only report on its own machines; an operator only on assigned ones', function () {
-    $other = User::factory()->replenisher()->create()->ownedReplenisher;
+    $other = User::factory()->distributor()->create()->ownedDistributor;
     Machine::factory()->active($other)->create(['code' => 'VND-0703']);
     $operator = User::factory()->operator($this->company)->create();
 
@@ -117,7 +117,7 @@ test('a company can only report on its own machines; an operator only on assigne
 });
 
 test('the QR sheet links each machine to its report page; a company sees only its own machines', function () {
-    $other = User::factory()->replenisher()->create()->ownedReplenisher;
+    $other = User::factory()->distributor()->create()->ownedDistributor;
     Machine::factory()->active($other)->create(['code' => 'VND-0704']);
     $qr = fn ($code) => route('faults.report', $code).'?src=qr';
 

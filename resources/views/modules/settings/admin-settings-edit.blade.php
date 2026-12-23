@@ -13,7 +13,7 @@
                 <td data-label="Default" class="text-sm text-muted">{{ number_format($r['default']) }}</td>
                 <td data-label="Company overrides" class="text-sm">
                     @forelse ($r['overrides'] as $o)
-                        <span class="mr-2 inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1">{{ $o->replenisher?->brand ?: $o->replenisher?->company_name }}: <b>{{ $o->value }}</b></span>
+                        <span class="mr-2 inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1">{{ $o->distributor?->brand ?: $o->distributor?->company_name }}: <b>{{ $o->value }}</b></span>
                     @empty
                         <span class="text-subtle">None</span>
                     @endforelse

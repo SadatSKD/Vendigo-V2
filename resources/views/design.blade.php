@@ -157,7 +157,7 @@
             </div>
         </div>
 
-        <x-ui.stub-banner feature="M2-2 Machine status" owner="Member 2" role="Admin, Replenisher" url="/admin/status" note="Every unbuilt feature page shows this banner. The feature owner removes it when the page is real." />
+        <x-ui.stub-banner feature="M2-2 Machine status" owner="Member 2" role="Admin, Distributor" url="/admin/status" note="Every unbuilt feature page shows this banner. The feature owner removes it when the page is real." />
     </div>
 
     <x-ui.modal name="demo-modal" title="Edit slot A3">

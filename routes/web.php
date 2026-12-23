@@ -36,7 +36,7 @@ Areas::account(fn () => Route::view('/', 'dashboards.account')->name('dashboard'
 Areas::company(fn () => Route::get('/', CompanyDashboardController::class)->name('dashboard'));
 
 // A company that is not approved yet lands here (no `approved` middleware).
-Route::middleware(['auth', 'role:replenisher'])->prefix('company')->name('company.')->group(function () {
+Route::middleware(['auth', 'role:distributor'])->prefix('company')->name('company.')->group(function () {
     Route::view('/pending', 'dashboards.company-pending')->name('pending');
 });
 

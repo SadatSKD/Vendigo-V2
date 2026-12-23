@@ -14,9 +14,9 @@ class ReplenishmentFactory extends Factory
     {
         return [
             'machine_id' => Machine::factory()->active(),
-            'replenisher_id' => fn (array $a) => Machine::find($a['machine_id'])->replenisher_id,
+            'distributor_id' => fn (array $a) => Machine::find($a['machine_id'])->distributor_id,
             'operator_id' => fn (array $a) => User::factory()->operator(
-                Machine::find($a['machine_id'])->replenisher
+                Machine::find($a['machine_id'])->distributor
             )->create()->id,
             'performed_at' => now()->subHours(fake()->numberBetween(1, 240)),
         ];

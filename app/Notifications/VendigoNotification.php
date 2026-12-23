@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\SendGridChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -19,7 +20,15 @@ class VendigoNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return $this->email ? ['database', 'broadcast', 'mail'] : ['database', 'broadcast'];
+        $channels = ['database', 'broadcast'];
+
+        if ($this->email && filled($notifiable->email)) {
+            $channels[] = config('services.sendgrid.notification_driver') === 'sendgrid'
+                ? SendGridChannel::class
+                : 'mail';
+        }
+
+        return $channels;
     }
 
     public function toArray(object $notifiable): array

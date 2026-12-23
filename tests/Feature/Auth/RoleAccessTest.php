@@ -1,9 +1,9 @@
 <?php
 
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
 use App\Enums\UserStatus;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 
 // ---- Login: email or operator ID, per tab ----------------------------------
@@ -24,10 +24,10 @@ test('an admin logs in on the user tab and lands on the admin home', function ()
         ->assertRedirect(route('admin.dashboard', absolute: false));
 });
 
-test('a replenisher logs in on the replenisher tab', function () {
-    $owner = User::factory()->replenisher()->create();
+test('a distributor logs in on the distributor tab', function () {
+    $owner = User::factory()->distributor()->create();
 
-    $this->post('/login', ['login' => $owner->email, 'password' => 'password', 'account' => 'replenisher'])
+    $this->post('/login', ['login' => $owner->email, 'password' => 'password', 'account' => 'distributor'])
         ->assertRedirect(route('company.dashboard', absolute: false));
 });
 
@@ -128,7 +128,7 @@ test('each role can open its own home', function (string $state, string $url) {
     $this->actingAs($user)->get($url)->assertOk();
 })->with([
     ['admin', '/admin'],
-    ['replenisher', '/company'],
+    ['distributor', '/company'],
     ['operator', '/operator'],
     ['user', '/account'],
 ]);
@@ -139,11 +139,11 @@ test('a role cannot open another role area', function (string $state, string $ur
     $this->actingAs($user)->get($url)->assertForbidden();
 })->with([
     ['operator', '/admin'],
-    ['replenisher', '/admin'],
+    ['distributor', '/admin'],
     ['user', '/admin'],
     ['user', '/company'],
     ['admin', '/operator'],
-    ['replenisher', '/operator'],
+    ['distributor', '/operator'],
     ['operator', '/account'],
 ]);
 
@@ -154,23 +154,23 @@ test('/dashboard forwards to the role home', function () {
 
 // ---- Company approval -----------------------------------------------------------
 
-test('a replenisher with an unapproved company is held on the pending page', function (ReplenisherStatus $status) {
-    $owner = User::factory()->replenisher($status)->create();
+test('a distributor with an unapproved company is held on the pending page', function (DistributorStatus $status) {
+    $owner = User::factory()->distributor($status)->create();
 
     $this->actingAs($owner)->get('/company')->assertRedirect(route('company.pending'));
-    $this->actingAs($owner)->get('/company/pending')->assertOk()->assertSee($owner->ownedReplenisher->company_name);
-})->with([ReplenisherStatus::Pending, ReplenisherStatus::Rejected, ReplenisherStatus::Suspended]);
+    $this->actingAs($owner)->get('/company/pending')->assertOk()->assertSee($owner->ownedDistributor->company_name);
+})->with([DistributorStatus::Pending, DistributorStatus::Rejected, DistributorStatus::Suspended]);
 
-test('a replenisher with no company yet is held on the pending page', function () {
+test('a distributor with no company yet is held on the pending page', function () {
     $owner = User::factory()->create();
-    $owner->forceFill(['role' => Role::Replenisher])->save();
+    $owner->forceFill(['role' => Role::Distributor])->save();
 
     $this->actingAs($owner)->get('/company')->assertRedirect(route('company.pending'));
     $this->actingAs($owner)->get('/company/pending')->assertOk();
 });
 
 test('an operator of an unapproved company is blocked', function () {
-    $company = Replenisher::factory()->create(['status' => ReplenisherStatus::Pending]);
+    $company = Distributor::factory()->create(['status' => DistributorStatus::Pending]);
     $operator = User::factory()->operator($company)->create();
 
     $this->actingAs($operator)->get('/operator')->assertForbidden();
@@ -186,12 +186,12 @@ test('public registration always creates a plain user, even if a role is posted'
         'password' => 'password',
         'password_confirmation' => 'password',
         'role' => 'admin',
-        'replenisher_id' => 1,
+        'distributor_id' => 1,
     ])->assertRedirect(route('account.dashboard', absolute: false));
 
     $user = User::where('email', 'mallory@example.com')->firstOrFail();
     expect($user->role)->toBe(Role::User)
-        ->and($user->replenisher_id)->toBeNull()
+        ->and($user->distributor_id)->toBeNull()
         ->and($user->phone)->toBe('+880 1711-000000');
 });
 

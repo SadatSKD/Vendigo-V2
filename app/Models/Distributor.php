@@ -2,18 +2,20 @@
 
 namespace App\Models;
 
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
-use Database\Factories\ReplenisherFactory;
+use App\Support\ImageUrl;
+use Database\Factories\DistributorFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A company that operates Vendigo machines (PRAN, Akij, ...). The "tenant" of the platform. */
-class Replenisher extends Model
+class Distributor extends Model
 {
-    /** @use HasFactory<ReplenisherFactory> */
+    /** @use HasFactory<DistributorFactory> */
     use HasFactory;
 
     protected $guarded = ['id']; // always fill from $request->validated()
@@ -23,14 +25,20 @@ class Replenisher extends Model
     protected function casts(): array
     {
         return [
-            'status' => ReplenisherStatus::class,
+            'status' => DistributorStatus::class,
             'reviewed_at' => 'datetime',
         ];
     }
 
     public function isApproved(): bool
     {
-        return $this->status === ReplenisherStatus::Approved;
+        return $this->status === DistributorStatus::Approved;
+    }
+
+    /** Display URL of the company logo (null = show initials). */
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::get(fn () => ImageUrl::resolve($this->logo_path, 200));
     }
 
     public function owner(): BelongsTo

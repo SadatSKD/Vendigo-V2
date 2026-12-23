@@ -10,6 +10,6 @@ class CompanyProfileController extends Controller
 {
     public function edit(): View
     {
-        return view('modules.company.company-profile-edit', ['company' => auth()->user()->ownedReplenisher()->with('owner')->firstOrFail()]);
+        return view('modules.company.company-profile-edit', ['company' => auth()->user()->ownedDistributor()->with('owner')->firstOrFail()]);
     }
 }

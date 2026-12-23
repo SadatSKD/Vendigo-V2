@@ -1,8 +1,8 @@
 <?php
 
-use App\Enums\ReplenisherStatus;
+use App\Enums\DistributorStatus;
 use App\Enums\Role;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 use App\Notifications\OperatorInvited;
 use App\Notifications\VendigoNotification;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Notification;
 function companyForm(array $over = []): array
 {
     return array_merge([
-        'account_type' => 'replenisher',
+        'account_type' => 'distributor',
         'name' => 'Rafiq Owner', 'email' => 'owner@pran.test', 'phone' => '01711111111',
         'password' => 'password-123', 'password_confirmation' => 'password-123',
         'company_name' => 'PRAN Foods Ltd', 'brand' => 'PRAN', 'trade_license_no' => 'TL-1234', 'tin' => '123456789012',
@@ -21,8 +21,8 @@ function companyForm(array $over = []): array
     ], $over);
 }
 
-test('the sign-up page offers a user and a replenisher option', function () {
-    $this->get('/register')->assertOk()->assertSeeInOrder(['User', 'Replenisher'])->assertSee('Company details')->assertDontSee('Operator</button>', false);
+test('the sign-up page offers a user and a distributor option', function () {
+    $this->get('/register')->assertOk()->assertSeeInOrder(['User', 'Distributor'])->assertSee('Company details')->assertDontSee('Operator</button>', false);
 });
 
 test('a user signs up and lands on the user dashboard', function () {
@@ -30,19 +30,19 @@ test('a user signs up and lands on the user dashboard', function () {
         ->assertRedirect(route('account.dashboard'));
 
     expect(User::firstWhere('email', 'nadia@example.test')->role)->toBe(Role::User)
-        ->and(Replenisher::count())->toBe(0);
+        ->and(Distributor::count())->toBe(0);
 });
 
-test('a replenisher signup creates a pending company and waits for admin approval', function () {
+test('a distributor signup creates a pending company and waits for admin approval', function () {
     $admin = User::factory()->admin()->create();
     Notification::fake();
 
     $this->post('/register', companyForm())->assertRedirect(route('company.dashboard'));
 
     $owner = User::firstWhere('email', 'owner@pran.test');
-    expect($owner->role)->toBe(Role::Replenisher)
-        ->and($owner->ownedReplenisher->status)->toBe(ReplenisherStatus::Pending)
-        ->and($owner->ownedReplenisher->company_name)->toBe('PRAN Foods Ltd');
+    expect($owner->role)->toBe(Role::Distributor)
+        ->and($owner->ownedDistributor->status)->toBe(DistributorStatus::Pending)
+        ->and($owner->ownedDistributor->company_name)->toBe('PRAN Foods Ltd');
 
     Notification::assertSentTo($admin, VendigoNotification::class);
 
@@ -51,7 +51,7 @@ test('a replenisher signup creates a pending company and waits for admin approva
     $this->get(route('company.pending'))->assertOk()->assertSee('approval', false);
 });
 
-test('company details are required for a replenisher but not for a user', function () {
+test('company details are required for a distributor but not for a user', function () {
     $this->post('/register', companyForm(['company_name' => '', 'tin' => '', 'trade_license_no' => '']))
         ->assertSessionHasErrors(['company_name', 'tin', 'trade_license_no']);
 
@@ -69,12 +69,12 @@ test('nobody can sign up as admin or operator by tampering with the form', funct
 
 test('a company invites an operator who sets a password and logs in with the ID', function () {
     Notification::fake();
-    $company = User::factory()->replenisher()->create()->ownedReplenisher;
+    $company = User::factory()->distributor()->create()->ownedDistributor;
 
     $operator = app(OperatorInvitation::class)->invite($company, 'Rahim Uddin', 'Rahim@Example.test', '01700000001');
 
     expect($operator->role)->toBe(Role::Operator)
-        ->and($operator->replenisher_id)->toBe($company->id)
+        ->and($operator->distributor_id)->toBe($company->id)
         ->and($operator->user_code)->toMatch('/^rahim\d{4}$/')
         ->and($operator->email)->toBe('rahim@example.test');
 

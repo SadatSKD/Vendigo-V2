@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\PaymentKind;
 use App\Enums\PaymentStatus;
-use App\Support\BelongsToReplenisher;
+use App\Support\BelongsToDistributor;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,10 +14,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
-    use BelongsToReplenisher, HasFactory;
+    use BelongsToDistributor, HasFactory;
 
     /** Company is set explicitly (from the machine / payer), never from whoever is logged in. */
-    public static function autoFillsReplenisher(): bool
+    public static function autoFillsDistributor(): bool
     {
         return false;
     }
@@ -42,9 +42,9 @@ class Payment extends Model
         return $this->belongsTo(User::class, 'payer_user_id');
     }
 
-    public function replenisher(): BelongsTo
+    public function distributor(): BelongsTo
     {
-        return $this->belongsTo(Replenisher::class);
+        return $this->belongsTo(Distributor::class);
     }
 
     /** MachineApplication (application fee) or MachineAllocation (renewal fee). */

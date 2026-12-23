@@ -210,6 +210,8 @@ marker.addListener("mouseover", () => {
             window.Echo?.channel('machines').listen('.MachineUpdated', (e) => {
                 const m = this.machines.get(e.code);
                 if (!m) return this.load(); // a machine we have not seen yet
+                // Nothing in the payload changed = an inventory edit (moved, renamed, retired...): fetch the fresh pins.
+                if (e.lifecycle === 'retired' || (e.lifecycle === m.lifecycle && e.operational_status === m.status)) return this.load();
                 m.lifecycle = e.lifecycle;
                 m.status = e.operational_status;
                 this.place(m);

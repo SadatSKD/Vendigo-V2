@@ -1,8 +1,8 @@
 {
   "_readme": "In-app notifications for the bell and inbox. Loaded by DemoNotificationsSeeder. 'to' is an email or an operator user_code; 'url' is a path. 'read' false = unread (shows in the bell count).",
   "notifications": [
-    { "to": "admin@vendigo.test", "type": "company.applied", "title": "New company application", "body": "Bengal Beverages Ltd applied to become a replenisher.", "url": "/admin/approvals", "hours_ago": 4, "read": false },
-    { "to": "admin@vendigo.test", "type": "company.applied", "title": "New company application", "body": "FreshBite Foods applied to become a replenisher.", "url": "/admin/approvals", "hours_ago": 20, "read": false },
+    { "to": "admin@vendigo.test", "type": "company.applied", "title": "New company application", "body": "Bengal Beverages Ltd applied to become a distributor.", "url": "/admin/approvals", "hours_ago": 4, "read": false },
+    { "to": "admin@vendigo.test", "type": "company.applied", "title": "New company application", "body": "FreshBite Foods applied to become a distributor.", "url": "/admin/approvals", "hours_ago": 20, "read": false },
     { "to": "admin@vendigo.test", "type": "application.submitted", "title": "Machine application submitted", "body": "Nadia Rahman applied for a machine.", "url": "/admin/approvals", "hours_ago": 30, "read": false },
     { "to": "admin@vendigo.test", "type": "fault.escalated", "title": "Fault escalated", "body": "VND-0004 has a motor fault that needs a technician.", "url": "/admin/faults", "hours_ago": 40, "read": true },
     { "to": "admin@vendigo.test", "type": "payment.failed", "title": "Payment failed", "body": "A renewal fee payment did not go through.", "url": "/admin/payments", "hours_ago": 70, "read": true },

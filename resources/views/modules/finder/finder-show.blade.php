@@ -89,7 +89,7 @@
             <x-ui.card title="What's inside" subtitle="Prices in taka">
                 @forelse ($products as $p)
                     <div class="flex items-center justify-between gap-3 border-b border-line py-2 text-sm last:border-0">
-                        <span class="{{ $p['in_stock'] ? '' : 'text-subtle line-through' }}">{{ $p['name'] }}</span>
+                        <span class="flex min-w-0 items-center gap-3"><x-ui.product-image :src="$p['image'] ?? null" :alt="$p['name']" size="10" /><span class="{{ $p['in_stock'] ? '' : 'text-subtle line-through' }}">{{ $p['name'] }}</span></span>
                         <span class="flex items-center gap-2">
                             @unless ($p['in_stock'])<x-ui.badge color="red" label="Sold out" />@endunless
                             <b>৳{{ number_format($p['price'], 0) }}</b>
@@ -117,6 +117,9 @@
             </x-ui.card>
 
             <x-ui.card title="Stock by slot" subtitle="Visible to Vendigo and the company running this machine" class="lg:col-span-2">
+                @if (auth()->user()?->isDistributor() && auth()->user()->can('manage', $machine))
+                    <p class="mb-3 text-sm"><a href="{{ route('company.slots.index', $machine) }}" class="font-bold text-brand hover:underline">Set up slots →</a> · <a href="{{ route('company.stock.index', $machine) }}" class="font-bold text-brand hover:underline">Stock</a></p>
+                @endif
                 <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                     @foreach ($private['slots'] as $slot)
                         <div>

@@ -15,7 +15,7 @@
                 @php($days = $a->valid_until ? (int) now()->startOfDay()->diffInDays($a->valid_until->startOfDay(), false) : null)
                 <tr>
                     <td data-label="Machine"><b>{{ $a->machine?->name }}</b><p class="text-xs text-subtle">{{ $a->machine?->code }}</p></td>
-                    <td data-label="Company">{{ $a->replenisher?->brand ?: $a->replenisher?->company_name }}</td>
+                    <td data-label="Company">{{ $a->distributor?->brand ?: $a->distributor?->company_name }}</td>
                     <td data-label="Status"><x-ui.badge :status="$a->status" dot /></td>
                     <td data-label="Started" class="text-sm text-muted">{{ $a->starts_at?->format('d M Y') ?? '—' }}</td>
                     <td data-label="Valid until">

@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Role;
-use App\Models\Replenisher;
+use App\Models\Distributor;
 use App\Models\User;
 use App\Notifications\OperatorInvited;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +23,7 @@ class OperatorInvitation
 {
     public function __construct(private OperatorIdGenerator $ids) {}
 
-    public function invite(Replenisher $company, string $name, string $email, ?string $phone = null): User
+    public function invite(Distributor $company, string $name, string $email, ?string $phone = null): User
     {
         $operator = DB::transaction(function () use ($company, $name, $email, $phone) {
             $user = (new User)->forceFill([
@@ -32,7 +32,7 @@ class OperatorInvitation
                 'phone' => $phone,
                 'user_code' => $this->ids->generate($name),
                 'role' => Role::Operator,
-                'replenisher_id' => $company->id,
+                'distributor_id' => $company->id,
                 'password' => Hash::make(Str::random(40)), // unusable until the operator sets their own
                 'email_verified_at' => now(),            // the invitation email proves the address
             ]);
@@ -49,10 +49,10 @@ class OperatorInvitation
     /** Issue a fresh set-password link (the old one may have expired). */
     public function resend(User $operator): void
     {
-        $this->send($operator, $operator->replenisher);
+        $this->send($operator, $operator->distributor);
     }
 
-    private function send(User $operator, Replenisher $company): void
+    private function send(User $operator, Distributor $company): void
     {
         $token = Password::broker()->createToken($operator);
 

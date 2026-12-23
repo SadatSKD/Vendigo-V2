@@ -18,7 +18,7 @@
                     <td data-label="When" class="whitespace-nowrap text-sm text-muted">{{ $log->created_at->format('d M, H:i') }}<p class="text-xs text-subtle">{{ $log->created_at->diffForHumans() }}</p></td>
                     <td data-label="Who"><b>{{ $log->user?->name ?? 'System' }}</b>@if ($log->user)<p class="text-xs text-subtle">{{ $log->user->role->label() }}</p>@endif</td>
                     <td data-label="Action"><code class="rounded bg-surface-2 px-2 py-1 text-xs text-brand">{{ $log->action }}</code></td>
-                    <td data-label="Company">{{ $log->replenisher?->brand ?: $log->replenisher?->company_name ?: '—' }}</td>
+                    <td data-label="Company">{{ $log->distributor?->brand ?: $log->distributor?->company_name ?: '—' }}</td>
                     <td data-label="Details" class="max-w-xs text-xs text-muted">@foreach ((array) $log->meta as $k => $v)<span class="mr-2 inline-block"><span class="text-subtle">{{ $k }}:</span> {{ is_scalar($v) ? $v : json_encode($v) }}</span>@endforeach</td>
                 </tr>
             @endforeach

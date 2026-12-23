@@ -12,17 +12,17 @@ use App\Models\Setting;
  */
 class SettingsService
 {
-    /** @param  ?int  $replenisherId  null = platform level only */
-    public function get(string $key, ?int $replenisherId = null, mixed $default = null): mixed
+    /** @param  ?int  $distributorId  null = platform level only */
+    public function get(string $key, ?int $distributorId = null, mixed $default = null): mixed
     {
-        if ($replenisherId !== null) {
-            $company = Setting::where('replenisher_id', $replenisherId)->where('key', $key)->first();
+        if ($distributorId !== null) {
+            $company = Setting::where('distributor_id', $distributorId)->where('key', $key)->first();
             if ($company) {
                 return $company->value;
             }
         }
 
-        $platform = Setting::whereNull('replenisher_id')->where('key', $key)->first();
+        $platform = Setting::whereNull('distributor_id')->where('key', $key)->first();
         if ($platform) {
             return $platform->value;
         }
@@ -31,9 +31,9 @@ class SettingsService
     }
 
     /** Upsert. Always write through here: MySQL's unique index does not protect NULL (platform) rows. */
-    public function set(string $key, mixed $value, ?int $replenisherId = null): Setting
+    public function set(string $key, mixed $value, ?int $distributorId = null): Setting
     {
-        $setting = Setting::firstOrNew(['replenisher_id' => $replenisherId, 'key' => $key]);
+        $setting = Setting::firstOrNew(['distributor_id' => $distributorId, 'key' => $key]);
         $setting->value = $value;
         $setting->save();
 
@@ -45,11 +45,11 @@ class SettingsService
     {
         return (int) ($slot->low_stock_threshold
             ?? $machine->low_stock_threshold
-            ?? $this->get('low_stock_threshold', $machine->replenisher_id));
+            ?? $this->get('low_stock_threshold', $machine->distributor_id));
     }
 
     public function offlineAfterHours(Machine $machine): int
     {
-        return (int) $this->get('offline_after_hours', $machine->replenisher_id);
+        return (int) $this->get('offline_after_hours', $machine->distributor_id);
     }
 }
